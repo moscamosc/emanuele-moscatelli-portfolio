@@ -84,28 +84,6 @@ for i in range(4): box(.05,.045 if i%3 else .09,W1-W0,X0-.2,WY0+(WY1-WY0)*i/3,zc
 box(.34,.035,W1-W0+.1,X0-.06,WY0-.01,zc,IRON,.006,'room')
 # battiscopa
 for i in range(10): box((X1-X0)/10,.09,.018,X0+(X1-X0)*(i+.5)/10,.045,ZB+.009,WIN,0,'props'); box(.018,.09,ZF-ZB,X1-.009,.045,(ZB+ZF)/2,WIN,.003,'room')
-# ── radiatore in ghisa ──
-for i in range(13):
-    x=-3.75+i*.062
-    for dz in (0,.07): cyl(.019,.019,.56,x,.42,ZB+.075+dz,IRON,'props',14)
-    for y in (.13,.71): box(.056,.075,.13,x,y,ZB+.11,IRON,.02,'props')
-tube([(-3.80,.13,ZB+.11),(-3.92,.13,ZB+.11),(-3.95,.05,ZB+.11),(-3.95,-.05,ZB+.11)],.014,IRON)
-tube([(-3.80,.71,ZB+.11),(-3.95,.71,ZB+.11),(-3.99,.5,ZB+.08),(-3.99,-.05,ZB+.08)],.014,IRON)
-cyl(.024,.028,.05,-3.86,.71,ZB+.14,PAPER,'props',20,.004,'z')
-# ── diffusore da studio su stativo ──
-sx,sz,a=2.55,-3.3,R(-24)
-def spk(dx,dy,dz): q=Matrix.Rotation(a,3,'Z')@Vector((dx,-dz,0)); return sx+q.x,dy,sz-q.y
-box(.30,.02,.34,sx,.01,sz,BLACKM,.004,'props',ry=a); box(.24,.015,.26,sx,.985,sz,BLACKM,.003,'props',ry=a)
-for dx in (-.05,.05): q=spk(dx,.5,0); cyl(.019,.019,.96,*q,BLACKM,'props',20)
-box(.31,.50,.33,*spk(0,1.245,0),BIRCH,.006,'props',ry=a); box(.29,.48,.012,*spk(0,1.245,.168),BLACK,.004,'props',ry=a)
-def disc(dy,r,m,dz,th,r2=None): x,y,z=spk(0,dy,dz); o=cyl(r,r2 or r,th,x,y,z,m,'props',56,0); o.rotation_euler=(R(90),0,a); return o
-def ring(dy,R0,r,m,dz):
-    me=bpy.data.meshes.new('tor'); bm=bmesh.new(); n,k=56,12; vs=[[bm.verts.new(((R0+r*math.cos(2*math.pi*j/k))*math.cos(2*math.pi*i/n),(R0+r*math.cos(2*math.pi*j/k))*math.sin(2*math.pi*i/n),r*math.sin(2*math.pi*j/k))) for j in range(k)] for i in range(n)]
-    for i in range(n):
-        for j in range(k): bm.faces.new((vs[i][j],vs[(i+1)%n][j],vs[(i+1)%n][(j+1)%k],vs[i][(j+1)%k])).smooth=True
-    bm.to_mesh(me); bm.free(); me.materials.append(m); o=bpy.data.objects.new('ring',me); x,y,z=spk(0,dy,dz); o.location=V(x,y,z); o.rotation_euler=(R(90),0,a); add(o,'props')
-disc(1.17,.118,STEEL,.175,.006); ring(1.17,.094,.012,RUB,.181); disc(1.17,.088,CONE,.180,.008,.03)
-disc(1.17,.032,RUB,.186,.010,.022); disc(1.39,.052,STEEL,.175,.006); disc(1.39,.026,CONE,.181,.01,.012); ring(1.39,.034,.006,RUB,.18)
 # ── sgabello in rovere ──
 def stool(x,z,rot):
     cyl(.165,.165,.032,x,.625,z,OAK,'props',56,.008)
@@ -113,22 +91,6 @@ def stool(x,z,rot):
         t=rot+i*math.pi/2; c,s=math.cos(t),math.sin(t); tube([(x+c*.10,.61,z+s*.10),(x+c*.145,.31,z+s*.145),(x+c*.19,.0,z+s*.19)],.0145,OAK)
     cyc=[(x+math.cos(t)*.158,.235,z+math.sin(t)*.158) for t in [i*math.pi/6 for i in range(12)]]; tube(cyc,.007,BLACKM,cyclic=True)
 stool(1.42,-2.35,.5)
-# ── stampe incorniciate appoggiate al muro (le copertine arrivano nel sito) ──
-PR=[]
-def printframe(name,s,x,dz,tilt,yaw=0):
-    th=.028; cy=s/2*math.cos(tilt); z=ZB+dz+s/2*math.sin(tilt)
-    M=Matrix.Translation(V(x,cy+.004,z))@Matrix.Rotation(yaw,4,'Z')@Matrix.Rotation(-tilt,4,'X')
-    def part(w,h,dx,dy,dep,off,m,bv,g):
-        o=box(w,h,dep,0,0,0,m,bv,g); o.matrix_world=M@Matrix.Translation((dx,-off,dy)); return o
-    f=.022
-    for dx in (-1,1): part(f,s,dx*(s/2-f/2),0,th,0,FRAME,.002,'props')
-    for dy in (-1,1): part(s-2*f,f,0,dy*(s/2-f/2),th,0,FRAME,.002,'props')
-    part(s-.02,s-.02,0,0,.004,-.010,FRAME,0,'props')
-    h=(s-2*f)/2; me=bpy.data.meshes.new(name); me.from_pydata([(-h,0,-h),(h,0,-h),(h,0,h),(-h,0,h)],[],[(0,1,2,3)]); me.materials.append(PAPER)
-    uv=me.uv_layers.new(name='cover'); 
-    for l,c in zip(uv.data,[(0,0),(1,0),(1,1),(0,1)]): l.uv=c
-    o=bpy.data.objects.new(name,me); o.matrix_world=M@Matrix.Translation((0,-.002,0)); add(o,'prints'); PR.append(o)
-printframe('print0',.98,-1.72,.05,R(9)); printframe('print1',.78,-2.42,.20,R(12),R(3)); printframe('print2',.62,-1.25,.36,R(15),R(-5))
 # ── cabinato ──
 CX,CZ=0,-3.1; W=.78; T=.028
 pts=[(.02,.07),(.90,.07),(.90,.84),(1.04,.965),(1.04,1.03),(.64,1.075),(.5,1.64),(.56,1.665),(.56,1.99),(.10,1.99),(.02,1.90)]

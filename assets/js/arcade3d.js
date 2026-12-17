@@ -1,5 +1,5 @@
 // Il cabinato in 3D dentro uno studio, con la luce del sole calcolata in Blender (sorgenti in tools/studio).
-// Le texture in assets/studio contengono già luce e ombre: qui si aggiunge solo ciò che è vivo (schermo, comandi, frontalino, stampe).
+// Le texture in assets/studio contengono già luce e ombre: qui si aggiunge solo ciò che è vivo (schermo, comandi, frontalino).
 // Lo schermo del cabinato è il canvas di arcade.js usato come texture; tutto il gioco vive là.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -9,8 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { screenCanvas, controls, events, getState, getEnergy, TRACKS } from './arcade.js';
-import { drawCover } from './player.js';
+import { screenCanvas, controls, events, getState, getEnergy } from './arcade.js';
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -24,7 +23,7 @@ catch { document.body.classList.add('no-webgl'); }
 if (renderer) await main();
 
 async function main() {
-  await Promise.all(['28px "Press Start 2P"', '900 100px Archivo', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))).catch(() => {});
+  await Promise.all(['28px "Press Start 2P"', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))).catch(() => {});
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const aniso = renderer.capabilities.getMaxAnisotropy();
@@ -75,7 +74,7 @@ async function main() {
   const part = n => gltf.scene.getObjectByName(n);
   PARTS.forEach((n, i) => { part(n).material = basic('#ffffff', { map: maps[i] }); });
   light.channel = 1;
-  // superfici con grafica viva sotto la luce calcolata: stampe e piano dei comandi
+  // piano dei comandi: grafica viva sotto la luce calcolata
   const lit = (name, canvasTex) => { canvasTex.flipY = false; canvasTex.needsUpdate = true; part(name).material = basic('#ffffff', { map: canvasTex, lightMap: light, lightMapIntensity: Math.PI }); };
   scene.add(gltf.scene);
 
@@ -97,19 +96,9 @@ async function main() {
     return tex(c);
   })();
   lit('panel', panelTex);
-  const marqueeTex = (() => { // frontalino retroilluminato: il nome, come nella testata del sito
+  const marqueeTex = (() => { // frontalino retroilluminato, senza scritte
     const [c, x] = cvs(1800, 720);
     x.fillStyle = '#fbf1e0'; x.fillRect(0, 0, 1800, 720);
-    const H2 = 1616;
-    x.textAlign = 'left';
-    x.font = '900 300px Archivo'; if ('fontStretch' in x) x.fontStretch = 'extra-condensed';
-    const k = Math.min(H2 / x.measureText('MOSCATELLI').width, 1.3), size = 300 * k;
-    x.font = `900 ${size}px Archivo`; if ('fontStretch' in x) x.fontStretch = 'extra-condensed'; x.textBaseline = 'alphabetic'; // lo stretch va ridato dopo ogni cambio di font
-    const cap = size * 0.686, gap = 44, top = (720 - 2 * cap - gap) / 2;
-    x.fillStyle = COL.ink; x.fillText('EMANUELE', 92, top + cap);
-    x.fillStyle = COL.signal; x.fillText('MOSCATELLI', 92, top + 2 * cap + gap);
-    x.fillStyle = COL.ink; x.font = '500 46px "IBM Plex Mono", monospace'; if ('fontStretch' in x) x.fontStretch = 'normal'; x.textAlign = 'right';
-    x.fillText('SOUND', 1708, top + 36); x.fillText('DESIGN', 1708, top + 92);
     // luce del tubo dietro il pannello: più forte al centro
     const gr = x.createRadialGradient(900, 360, 120, 900, 360, 1050); gr.addColorStop(0, 'rgba(90,50,20,0)'); gr.addColorStop(1, 'rgba(90,50,20,.42)'); x.fillStyle = gr; x.fillRect(0, 0, 1800, 720);
     return tex(c);
@@ -178,12 +167,6 @@ async function main() {
       scr.userData.action = 'screen'; pickables.push(scr);
     }
   }
-
-  // ── Stampe appoggiate al muro: le copertine dei lavori ──────
-  ['print0', 'print1', 'print2'].forEach((n, i) => {
-    const w = TRACKS[i % TRACKS.length], [c, cx] = cvs(768, 768); drawCover(cx, 768, 768, w);
-    lit(n, tex(c));
-  });
 
   // ── Monetina ───────────────────────────────────────────────
   const coins = [];
