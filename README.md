@@ -7,7 +7,7 @@ su Netlify non consuma crediti oltre al normale hosting statico.
 
 | Pagina | Cosa fa |
 |---|---|
-| `index.html` | Il sito si apre qui: una sala giochi 3D con un cabinato 8 bit. Inserisci la moneta, premi PLAY, scegli un lavoro o un giochino musicale (Beat Tap, Note Catch, Echo). I video si aprono a tutto schermo. Comandi: clic sui tasti, frecce, Invio, Esc, C |
+| `index.html` | Il sito si apre qui: un cabinato 8 bit in uno studio 3D, con la luce calcolata in Blender (sorgenti in `tools/studio`, texture in `assets/studio`). Inserisci la moneta, premi PLAY, scegli un lavoro o un giochino musicale (Beat Tap, Note Catch, Echo). I video si aprono a tutto schermo. Comandi: clic sui tasti, frecce, Invio, Esc, C |
 | `portfolio.html` | Versione classica: presentazione, lavori in griglia con filtri e player, chi sono e contatti |
 | `mostra.html` | Vecchio indirizzo dell'arcade: rimanda a `index.html` |
 
