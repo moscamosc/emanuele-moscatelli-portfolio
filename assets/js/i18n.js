@@ -1,7 +1,7 @@
 // Testi dell'interfaccia in italiano e inglese.
 const DICT = {
   it: {
-    'meta.home': 'Emanuele Moscatelli — Sound designer',
+    'meta.home': 'Emanuele Moscatelli Portfolio',
     'meta.mostra': 'Arcade — Emanuele Moscatelli',
     'meta.portfolio': 'Portfolio — Emanuele Moscatelli',
     'meta.dado': 'Il dado — Emanuele Moscatelli',
@@ -123,7 +123,7 @@ const DICT = {
     'hifi.toPlayer': 'inserisci nel lettore',
   },
   en: {
-    'meta.home': 'Emanuele Moscatelli — Sound designer',
+    'meta.home': 'Emanuele Moscatelli Portfolio',
     'meta.mostra': 'Arcade — Emanuele Moscatelli',
     'meta.portfolio': 'Portfolio — Emanuele Moscatelli',
     'meta.dado': 'The dice — Emanuele Moscatelli',
