@@ -1,0 +1,78 @@
+/* Arcade: sala giochi 3D a tutto schermo + barra comandi in stile pixel. */
+.page-arcade { --bg: #0B0B1E; overflow: hidden; height: 100vh; height: 100dvh; }
+.page-arcade .site-header { position: fixed; left: 0; right: 0; z-index: 50; background: rgba(11, 11, 30, .72); backdrop-filter: blur(8px); border-bottom-color: rgba(169, 184, 255, .18); }
+
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; cursor: grab; background: #05050f; }
+
+/* senza WebGL: lo schermo del cabinato in pagina */
+.screen-fallback { display: none; }
+.no-webgl .screen-fallback { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; padding: 90px 12px 120px; }
+.no-webgl .screen-fallback canvas { width: min(640px, 100%); aspect-ratio: 4 / 3; image-rendering: pixelated; border: 6px solid var(--cobalt); border-radius: 14px; background: #05050f; box-shadow: 0 0 60px rgba(44, 70, 232, .5); }
+.no-webgl #scene, .no-webgl #bView { display: none; }
+.screen-fallback canvas { display: block; }
+
+.started .hint { opacity: 0; }
+.hint { transition: opacity .6s; position: fixed; left: var(--gutter); bottom: 78px; z-index: 20; margin: 0; max-width: 46ch; color: rgba(238, 233, 223, .6); line-height: 1.5; pointer-events: none; text-shadow: 0 1px 6px #000; }
+
+.hud {
+  position: fixed; left: 0; right: 0; bottom: 14px; z-index: 30; width: fit-content; margin: 0 auto;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; padding: 8px 12px;
+  max-width: calc(100vw - 16px);
+  background: rgba(11, 11, 30, .82); border: 2px solid var(--sky); border-radius: 14px; box-shadow: 4px 4px 0 #000;
+}
+.hud .grp { display: flex; gap: 6px; }
+.hud button {
+  min-width: 42px; height: 42px; padding: 0 10px; cursor: pointer;
+  font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--paper);
+  background: #1b1b46; border: 2px solid var(--sky); border-radius: 8px; box-shadow: 0 3px 0 #000;
+}
+.hud button:hover { background: var(--sky); color: var(--ink); }
+.hud button:active { transform: translateY(3px); box-shadow: none; }
+.hud .coin { color: var(--ochre); border-color: var(--ochre); }
+.hud .coin.need { animation: needcoin 1s steps(1) infinite; }
+@keyframes needcoin { 50% { color: var(--signal); border-color: var(--signal); box-shadow: 0 0 14px var(--signal); } }
+.hud .play { background: var(--ochre); color: var(--ink); border-color: var(--ochre); }
+.hud .play[aria-disabled="true"] { opacity: .45; }
+.hud .red { background: var(--signal); border-color: var(--signal); color: var(--ink); }
+.hud #bView { font-family: var(--mono); font-size: 20px; line-height: 1; }
+.hud #bView[aria-pressed="true"] { background: var(--sky); color: var(--ink); }
+
+@media (max-width: 720px) {
+  .hint { display: none; }
+  .hud { bottom: 8px; gap: 6px 10px; padding: 6px 8px; }
+  .hud button { min-width: 38px; height: 38px; padding: 0 8px; font-size: 10px; }
+}
+@media (pointer: coarse) { .hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .hud .coin.need { animation: none; } }
+
+/* telefono: frecce e A/B sulla prima riga, moneta e play sotto */
+@media (max-width: 720px) {
+  .hud { gap: 6px 14px; }
+  .hud .grp:nth-child(2) { order: 3; flex-basis: 100%; justify-content: center; }
+  .hud button { min-width: 36px; height: 36px; padding: 0 7px; }
+  .hud .coin, .hud .play { min-width: 72px; }
+}
+
+/* telefono in orizzontale: menu e comandi più bassi, così resta spazio al cabinato */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hint { display: none; }
+  .page-arcade .site-header { padding-top: 4px; padding-bottom: 4px; }
+  .hud { bottom: 6px; padding: 5px 8px; gap: 6px 12px; flex-wrap: nowrap; }
+  .hud button { min-width: 36px; height: 36px; padding: 0 7px; font-size: 10px; }
+}
+
+/* Video a tutto schermo, in qualità piena: compare dopo lo zoom sullo schermo del cabinato */
+.vfull {
+  position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: auto 1fr auto; background: #000;
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s, visibility .4s;
+}
+.vfull.on { opacity: 1; visibility: visible; pointer-events: auto; }
+.vbox { min-height: 0; display: grid; place-items: center; background: #000; cursor: pointer; }
+.vbox video { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.vtop, .vbar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(11, 11, 30, .92); }
+.vtop { justify-content: space-between; font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--paper); }
+.vfull button { min-width: 42px; height: 38px; padding: 0 10px; cursor: pointer; font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--paper); background: #1b1b46; border: 2px solid var(--sky); border-radius: 8px; }
+.vfull button:hover { background: var(--sky); color: var(--ink); }
+.vprog { flex: 1; height: 14px; position: relative; cursor: pointer; background: #25254f; border-radius: 3px; overflow: hidden; }
+.vprog span { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--signal); }
+.vtime { font-family: var(--mono); font-size: 12px; color: var(--paper); white-space: nowrap; }

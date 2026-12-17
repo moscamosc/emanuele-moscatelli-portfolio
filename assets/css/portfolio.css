@@ -1,0 +1,55 @@
+.pf-head { padding: clamp(28px, 5vw, 64px) var(--gutter) 24px; display: grid; gap: 20px; }
+.pf-title { font-size: clamp(64px, 17vw, 300px); }
+.pf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pf-count { margin: 0; }
+
+.pf-grid {
+  list-style: none; margin: 0; padding: 0 var(--gutter) 64px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-flow: row dense; gap: 28px 18px;
+}
+.card { min-width: 0; }
+.card-hit {
+  display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer;
+}
+.card-art { position: relative; display: block; overflow: hidden; }
+.card-art .cover { transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+.card-hit:hover .cover { transform: scale(1.04); }
+.card-play {
+  position: absolute; left: 10px; bottom: 10px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--paper); color: var(--ink); padding: 6px 10px 6px 8px; border-radius: 999px;
+  opacity: 0; transform: translateY(6px); transition: .2s;
+}
+.card-hit:hover .card-play, .card-hit:focus-visible .card-play { opacity: 1; transform: none; }
+.card-meta { display: grid; gap: 2px; padding-top: 10px; }
+.card-meta .mono { font-size: 11px; color: var(--muted); }
+.card-title { font-weight: 800; font-stretch: 75%; text-transform: uppercase; font-size: 21px; line-height: 1.05; }
+
+/* Lavoro aperto: occupa tutta la riga */
+.card.is-open { grid-column: 1 / -1; }
+.card.is-open .card-hit { display: none; }
+.card-detail {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0;
+  background: var(--ink); color: var(--paper);
+  scroll-margin-top: 90px;
+}
+.cd-info { padding: clamp(18px, 2.5vw, 32px); display: flex; flex-direction: column; gap: 14px; }
+.cd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.cd-title { font-size: clamp(40px, 5vw, 76px); color: var(--c-ac, var(--signal)); }
+.cd-desc { margin: 0; font-stretch: 87%; font-size: 18px; line-height: 1.4; }
+.cd-dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; }
+.cd-dl dt { opacity: .55; }
+.cd-dl dd { margin: 0; }
+.cd-nav { margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.cd-nav button, .cd-nav a, .cd-close {
+  font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .05em;
+  background: none; color: inherit; border: 1px solid rgba(238, 233, 223, .4); border-radius: 999px;
+  padding: 9px 14px; cursor: pointer; text-decoration: none;
+}
+.cd-nav button:hover, .cd-nav a:hover, .cd-close:hover { background: var(--paper); color: var(--ink); }
+.cd-player .wp { height: 100%; justify-content: center; }
+@media (max-width: 860px) { .card-detail { grid-template-columns: 1fr; } }
+
+/* la scheda aperta si ferma sotto il menu fisso, così il tasto Chiudi resta visibile */
+.card { scroll-margin-top: 80px; }
+@media (max-width: 720px) { .card { scroll-margin-top: 100px; } }

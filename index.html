@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="meta.home">Emanuele Moscatelli — Sound designer</title>
+  <meta name="description" content="Emanuele Moscatelli, sound designer e fonico: podcast, pubblicità, TV e cinema indipendente.">
+  <meta name="theme-color" content="#EEE9DF">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <section class="hero">
+      <p class="mono hero-kicker" data-i18n="home.kicker">Sound designer & fonico</p>
+      <h1 class="display hero-name"><span>Emanuele</span><span>Moscatelli</span></h1>
+      <div class="hero-foot">
+        <p class="hero-lede" data-i18n="home.lede"></p>
+        <div class="hero-wave" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="rooms" aria-labelledby="rooms-h">
+      <h2 id="rooms-h" class="mono rooms-h" data-i18n="home.choose"></h2>
+      <ol class="room-list">
+        <li><a class="room" href="mostra.html" style="--c:var(--signal);--t:var(--ink)">
+          <span class="room-n mono">01</span><span class="room-t display" data-i18n="nav.mostra"></span>
+          <span class="room-d" data-i18n="home.mostraD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
+        <li><a class="room" href="portfolio.html" style="--c:var(--ink);--t:var(--paper)">
+          <span class="room-n mono">02</span><span class="room-t display" data-i18n="nav.portfolio"></span>
+          <span class="room-d" data-i18n="home.portfolioD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
+        <li><a class="room" href="dado.html" style="--c:var(--ochre);--t:var(--ink)">
+          <span class="room-n mono">03</span><span class="room-t display" data-i18n="nav.dado"></span>
+          <span class="room-d" data-i18n="home.dadoD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
+        <li><a class="room" href="hifi.html" style="--c:var(--cobalt);--t:var(--paper)">
+          <span class="room-n mono">04</span><span class="room-t display" data-i18n="nav.hifi"></span>
+          <span class="room-d" data-i18n="home.hifiD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
+      </ol>
+    </section>
+
+    <section class="about" id="about">
+      <h2 class="display about-h" data-i18n="home.about"></h2>
+      <p class="about-bio" data-i18n="home.bio"></p>
+      <div class="about-contact">
+        <h3 class="mono" data-i18n="home.contact"></h3>
+        <ul id="contacts"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer mono">
+    <span>© <span id="year"></span> Emanuele Moscatelli</span>
+    <span class="swatches" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--ink)"></i><i style="background:var(--signal)"></i><i style="background:var(--ochre)"></i><i style="background:var(--cobalt)"></i><i style="background:var(--sky)"></i></span>
+  </footer>
+
+  <script type="module" src="assets/js/home.js"></script>
+</body>
+</html>

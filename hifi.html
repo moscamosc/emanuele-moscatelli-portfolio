@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="meta.hifi">Hi‑Fi — Emanuele Moscatelli</title>
+  <meta name="description" content="Un impianto hi-fi: trascina un vinile sul giradischi o un DVD nel lettore per ascoltare i lavori di Emanuele Moscatelli.">
+  <meta name="theme-color" content="#12110F">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/hifi.css">
+</head>
+<body class="theme-dark">
+  <header class="site-header"></header>
+
+  <main class="hifi">
+    <section class="hifi-head">
+      <div>
+        <p class="mono" data-i18n="hifi.kicker"></p>
+        <h1 class="display hifi-title" data-i18n="hifi.title"></h1>
+      </div>
+      <p class="hifi-intro" data-i18n="hifi.intro"></p>
+    </section>
+
+    <section class="rack">
+      <div class="deck deck--tt" id="tt" data-accept="podcast">
+        <p class="deck-label mono"><b>A</b> <span data-i18n="hifi.turntable"></span></p>
+        <div class="tt">
+          <div class="tt-platter" id="platter">
+            <div class="tt-record"><div class="tt-label" id="ttLabel"></div></div>
+            <div class="tt-shine"></div>
+            <p class="drop-hint mono" data-i18n="hifi.dropRecord"></p>
+          </div>
+          <div class="tt-arm"><i class="tt-pivot"></i><i class="tt-rod"></i><i class="tt-head"></i></div>
+          <div class="tt-knob"></div>
+        </div>
+        <div class="deck-bar">
+          <div class="lcd mono" id="ttLcd"></div>
+          <button type="button" class="round" id="ttToggle" disabled></button>
+          <button type="button" class="round" id="ttEject" disabled data-i18n-aria="hifi.eject"></button>
+        </div>
+      </div>
+
+      <div class="meters" aria-hidden="true">
+        <canvas id="vuL" width="300" height="180"></canvas>
+        <canvas id="vuR" width="300" height="180"></canvas>
+      </div>
+
+      <div class="deck deck--tv" id="tv" data-accept="video">
+        <p class="deck-label mono"><b>B</b> <span data-i18n="hifi.video"></span></p>
+        <div class="tv"><div class="tv-screen" id="screen"><p class="tv-idle mono" data-i18n="hifi.noSignal"></p></div></div>
+        <div class="dvd">
+          <div class="dvd-slot"><div class="dvd-tray"><div class="dvd-disc" id="disc"></div></div></div>
+          <div class="lcd mono" id="dvdLcd"></div>
+          <button type="button" class="round" id="dvdToggle" disabled></button>
+          <button type="button" class="round" id="dvdEject" disabled data-i18n-aria="hifi.eject"></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="library" aria-labelledby="lib-h">
+      <h2 class="sr-only" id="lib-h" data-i18n="hifi.library"></h2>
+      <div class="shelf">
+        <h3 class="mono"><span data-i18n="hifi.records"></span> · <span id="nRec"></span></h3>
+        <ul class="shelf-row" id="records"></ul>
+      </div>
+      <div class="shelf">
+        <h3 class="mono"><span data-i18n="hifi.dvds"></span> · <span id="nDvd"></span></h3>
+        <ul class="shelf-row" id="dvds"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="assets/js/hifi.js"></script>
+</body>
+</html>

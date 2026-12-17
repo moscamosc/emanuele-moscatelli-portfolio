@@ -1,0 +1,50 @@
+.hero { padding: clamp(32px, 6vw, 80px) var(--gutter) clamp(32px, 5vw, 64px); }
+.hero-kicker { margin: 0 0 18px; }
+.hero-name { font-size: clamp(56px, 18.5vw, 330px); }
+.hero-name span { display: block; }
+.hero-name span:last-child { color: var(--signal); }
+.hero-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-top: 28px; }
+.hero-lede { margin: 0; font-size: clamp(18px, 2vw, 26px); font-stretch: 87%; font-weight: 500; line-height: 1.25; max-width: 30ch; }
+.hero-wave { display: flex; align-items: center; gap: 3px; height: 64px; }
+.hero-wave i {
+  flex: 1; background: var(--ink); height: 10%;
+  animation: wave 1.6s ease-in-out infinite alternate;
+  animation-delay: var(--d);
+}
+.hero-wave i:nth-child(7n) { background: var(--signal); }
+@keyframes wave { to { height: var(--h); } }
+@media (max-width: 720px) { .hero-foot { grid-template-columns: 1fr; } }
+
+.rooms { border-top: 1px solid var(--line); }
+.rooms-h { margin: 0; padding: 16px var(--gutter); }
+.room-list { list-style: none; margin: 0; padding: 0; }
+.room {
+  display: grid; grid-template-columns: 60px minmax(0, 1.1fr) minmax(0, 1fr) 48px; gap: 16px 28px; align-items: center;
+  padding: 18px var(--gutter);
+  border-top: 1px solid var(--line);
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.room:hover, .room:focus-visible { background: var(--c); color: var(--t); outline: none; }
+.room-t { font-size: clamp(44px, 7vw, 120px); }
+.room-d { font-size: 17px; max-width: 40ch; }
+.room-a { font-size: 40px; font-weight: 300; justify-self: end; transition: transform .2s; }
+.room:hover .room-a { transform: translateX(8px); }
+@media (max-width: 720px) {
+  .room { grid-template-columns: 36px 1fr 28px; }
+  .room-d { grid-column: 2 / 4; grid-row: 2; }
+  .room-a { grid-column: 3; grid-row: 1; font-size: 28px; }
+}
+
+.about {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .8fr); gap: 32px;
+  padding: clamp(40px, 6vw, 96px) var(--gutter);
+  background: var(--ink); color: var(--paper);
+}
+.about-h { font-size: clamp(56px, 9vw, 140px); color: var(--signal); }
+.about-bio { margin: 0; font-size: clamp(18px, 1.7vw, 23px); font-stretch: 87%; line-height: 1.35; }
+.about-contact h3 { margin: 0 0 12px; opacity: .6; }
+.about-contact ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.about-contact a { text-decoration: none; border-bottom: 1px solid rgba(238, 233, 223, .3); font-size: 17px; overflow-wrap: anywhere; }
+.about-contact a:hover { color: var(--signal); border-color: var(--signal); }
+@media (max-width: 900px) { .about { grid-template-columns: 1fr; } }

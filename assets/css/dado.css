@@ -1,0 +1,86 @@
+.dice-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 66px); }
+.dice-head { padding: clamp(28px, 5vw, 64px) var(--gutter); display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.dice-head .mono { margin: 0; }
+.dice-title { font-size: clamp(80px, 15vw, 260px); }
+.dice-intro { margin: 0; font-size: clamp(18px, 1.8vw, 24px); font-stretch: 87%; max-width: 30ch; line-height: 1.3; }
+
+.dice-stage {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+  padding: 40px var(--gutter); background: var(--ink); color: var(--paper);
+}
+.dice-stage .cta { background: var(--paper); color: var(--ink); }
+.dice-stage .cta:hover { background: var(--ochre); }
+.dice-hint { margin: -12px 0 0; opacity: .55; }
+
+.die-hit {
+  --s: clamp(130px, 18vw, 200px);
+  position: relative; width: calc(var(--s) * 1.8); height: calc(var(--s) * 2.1);
+  background: none; border: 0; padding: 0; cursor: pointer;
+  perspective: 1000px;
+  display: grid; place-items: center;
+}
+.die-toss, .die-tilt, .cube { display: block; transform-style: preserve-3d; }
+.die-tilt { transform: rotateX(-24deg) rotateY(-32deg); }
+.cube {
+  position: relative; width: var(--s); height: var(--s);
+  transition: transform 1.5s cubic-bezier(.18, .8, .25, 1);
+}
+.face {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 10%;
+  background: var(--f-bg, var(--paper)); color: var(--f-fg, var(--ink));
+  border: 2px solid var(--ink); border-radius: 8px;
+  backface-visibility: hidden;
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--f-fg, var(--ink)) 8%, transparent);
+}
+.face:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.face:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.face:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); }
+.face:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); }
+.face:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); }
+.face:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); }
+.face .fk { font-family: var(--mono); font-size: calc(var(--s) * .075); text-transform: uppercase; letter-spacing: .05em; }
+.face .fn { font-weight: 900; font-stretch: 62%; font-size: calc(var(--s) * .62); line-height: .8; letter-spacing: -.02em; }
+.face .ft { font-weight: 800; font-stretch: 75%; text-transform: uppercase; font-size: calc(var(--s) * .085); line-height: 1; }
+
+.die-shadow {
+  position: absolute; left: 50%; bottom: 4%; width: calc(var(--s) * 1.1); height: 16px; margin-left: calc(var(--s) * -.55);
+  border-radius: 50%; background: radial-gradient(rgba(0, 0, 0, .55), transparent 70%);
+}
+.is-tossing .die-toss { animation: toss 1.5s cubic-bezier(.3, .6, .3, 1); }
+.is-tossing .die-shadow { animation: shadow 1.5s cubic-bezier(.3, .6, .3, 1); }
+@keyframes toss {
+  0% { transform: translateY(0); }
+  28% { transform: translateY(-130px); }
+  55% { transform: translateY(0); }
+  70% { transform: translateY(-28px); }
+  84%, 100% { transform: translateY(0); }
+}
+@keyframes shadow {
+  0%, 55%, 84%, 100% { transform: scale(1); opacity: 1; }
+  28% { transform: scale(.45); opacity: .4; }
+  70% { transform: scale(.85); opacity: .8; }
+}
+
+.dice-result {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 80px;
+}
+.res-info { padding: clamp(24px, 4vw, 48px) var(--gutter); display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+.res-info .mono { margin: 0; color: var(--muted); }
+.res-title { font-size: clamp(48px, 7vw, 120px); }
+.res-meta { margin: 0; }
+.res-desc { margin: 0; font-stretch: 87%; font-size: 18px; max-width: 40ch; }
+.res-player { background: var(--ink); display: flex; align-items: center; }
+.res-player .wp { width: 100%; }
+@media (max-width: 860px) {
+  .dice-page { grid-template-columns: 1fr; }
+  .dice-result { grid-template-columns: 1fr; }
+}
+
+/* su telefono e tablet non c'è la barra spaziatrice */
+@media (pointer: coarse), (max-width: 720px) { .dice-hint { display: none; } }
+#result { scroll-margin-top: 90px; }
