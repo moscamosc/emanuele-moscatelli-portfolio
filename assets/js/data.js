@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-//  LAVORI — tutto il sito (mostra, portfolio, dado, hi-fi) legge da qui.
+//  LAVORI — arcade e portfolio classico leggono da qui.
 // ─────────────────────────────────────────────────────────────
 //
 //  Per sostituire un segnaposto, sovrascrivi i campi dopo P(...) o V(...):

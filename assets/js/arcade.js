@@ -7,7 +7,7 @@ import { t, L, setLang, getLang } from './i18n.js';
 import { getCtx, rng } from './audio.js';
 import { createSource, workColors, roleLabel, formatLabel, kindLabel, pad2, fmtTime } from './player.js';
 
-initSite('mostra');
+initSite('arcade');
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

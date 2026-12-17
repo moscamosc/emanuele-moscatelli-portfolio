@@ -2,63 +2,59 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title data-i18n="meta.home">Emanuele Moscatelli Portfolio</title>
-  <meta name="description" content="Emanuele Moscatelli, sound designer e fonico: podcast, pubblicità, TV e cinema indipendente.">
-  <meta name="theme-color" content="#EEE9DF">
+  <meta name="description" content="Una sala giochi 3D con un cabinato arcade 8 bit: inserisci la moneta, premi PLAY, scegli un lavoro di Emanuele Moscatelli da ascoltare e gioca mentre suona.">
+  <meta name="theme-color" content="#0B0B1E">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/base.css">
-  <link rel="stylesheet" href="assets/css/home.css">
+  <link rel="stylesheet" href="assets/css/arcade.css">
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 </head>
-<body>
+<body class="theme-dark page-arcade">
   <header class="site-header"></header>
 
-  <main>
-    <section class="hero">
-      <p class="mono hero-kicker" data-i18n="home.kicker">Sound designer & fonico</p>
-      <h1 class="display hero-name"><span>Emanuele</span><span>Moscatelli</span></h1>
-      <div class="hero-foot">
-        <p class="hero-lede" data-i18n="home.lede"></p>
-        <div class="hero-wave" aria-hidden="true"></div>
-      </div>
-    </section>
+  <canvas id="scene" tabindex="0" aria-label="Sala giochi 3D"></canvas>
 
-    <section class="rooms" aria-labelledby="rooms-h">
-      <h2 id="rooms-h" class="mono rooms-h" data-i18n="home.choose"></h2>
-      <ol class="room-list">
-        <li><a class="room" href="mostra.html" style="--c:var(--signal);--t:var(--ink)">
-          <span class="room-n mono">01</span><span class="room-t display" data-i18n="nav.mostra"></span>
-          <span class="room-d" data-i18n="home.mostraD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
-        <li><a class="room" href="portfolio.html" style="--c:var(--ink);--t:var(--paper)">
-          <span class="room-n mono">02</span><span class="room-t display" data-i18n="nav.portfolio"></span>
-          <span class="room-d" data-i18n="home.portfolioD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
-        <li><a class="room" href="dado.html" style="--c:var(--ochre);--t:var(--ink)">
-          <span class="room-n mono">03</span><span class="room-t display" data-i18n="nav.dado"></span>
-          <span class="room-d" data-i18n="home.dadoD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
-        <li><a class="room" href="hifi.html" style="--c:var(--cobalt);--t:var(--paper)">
-          <span class="room-n mono">04</span><span class="room-t display" data-i18n="nav.hifi"></span>
-          <span class="room-d" data-i18n="home.hifiD"></span><span class="room-a" aria-hidden="true">→</span></a></li>
-      </ol>
-    </section>
+  <!-- Lo schermo del cabinato: disegnato qui, mostrato come texture nel 3D (o direttamente se manca WebGL). -->
+  <div class="screen-fallback"><canvas id="screen" width="320" height="240" aria-label="Schermo del cabinato"></canvas></div>
 
-    <section class="about" id="about">
-      <h2 class="display about-h" data-i18n="home.about"></h2>
-      <p class="about-bio" data-i18n="home.bio"></p>
-      <div class="about-contact">
-        <h3 class="mono" data-i18n="home.contact"></h3>
-        <ul id="contacts"></ul>
-      </div>
-    </section>
-  </main>
+  <p class="mono hint" data-i18n="arc.help"></p>
 
-  <footer class="site-footer mono">
-    <span>© <span id="year"></span> Emanuele Moscatelli</span>
-    <span class="swatches" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--ink)"></i><i style="background:var(--signal)"></i><i style="background:var(--ochre)"></i><i style="background:var(--cobalt)"></i><i style="background:var(--sky)"></i></span>
-  </footer>
+  <nav class="hud" aria-label="Comandi del cabinato">
+    <div class="grp">
+      <button type="button" id="bLeft" data-i18n-aria="arc.left">◀</button>
+      <button type="button" id="bUp" data-i18n-aria="arc.up">▲</button>
+      <button type="button" id="bDown" data-i18n-aria="arc.down">▼</button>
+      <button type="button" id="bRight" data-i18n-aria="arc.right">▶</button>
+    </div>
+    <div class="grp">
+      <button type="button" class="coin need" id="bCoin" data-i18n-aria="arc.coin">COIN</button>
+      <button type="button" class="play" id="bPlay" data-i18n-aria="arc.play">PLAY</button>
+    </div>
+    <div class="grp">
+      <button type="button" id="bB" data-i18n-aria="arc.b">B</button>
+      <button type="button" class="red" id="bA" data-i18n-aria="arc.a">A</button>
+      <button type="button" id="bView" aria-pressed="false" data-i18n-aria="arc.view">⌕</button>
+    </div>
+  </nav>
 
-  <script type="module" src="assets/js/home.js"></script>
+  <div class="vfull" id="vfull" role="dialog" aria-label="Video">
+    <div class="vtop"><span id="vtitle"></span><button type="button" id="vClose" data-i18n-aria="ui.close">✕</button></div>
+    <div class="vbox" id="vbox"></div>
+    <div class="vbar">
+      <button type="button" id="vPlay" data-i18n-aria="arc.play">❚❚</button>
+      <div class="vprog" id="vProg"><span id="vFill"></span></div>
+      <span class="vtime" id="vTime">00:00 / 00:00</span>
+      <button type="button" id="vFs">⛶</button>
+    </div>
+  </div>
+
+  <p class="sr-only" id="sr" role="status" aria-live="polite"></p>
+
+  <script type="module" src="assets/js/arcade3d.js"></script>
 </body>
 </html>

@@ -7,11 +7,12 @@ su Netlify non consuma crediti oltre al normale hosting statico.
 
 | Pagina | Cosa fa |
 |---|---|
-| `index.html` | Home tipografica, accesso alle quattro esperienze, chi sono e contatti |
-| `mostra.html` | Arcade 3D: una sala giochi con un cabinato 8 bit al centro. Inserisci la moneta, premi PLAY, scegli un brano o un giochino musicale (Beat Tap, Note Catch, Echo) da giocare mentre il disco suona. Dopo PLAY c'è un menu verticale (I miei lavori, Giochi, Opzioni, Salva ed esci). I video si aprono a tutto schermo in qualità piena. Comandi: clic sui tasti del cabinato o della barra, frecce, Invio, Esc, C. Compaiono solo i lavori con un media vero. |
-| `portfolio.html` | Tutti i lavori in griglia, filtri, player dentro la pagina |
-| `dado.html` | Tiri il dado ed esce un lavoro a caso, che parte subito |
-| `hifi.html` | Libreria di vinili e DVD da trascinare su giradischi e lettore, con VU meter |
+| `index.html` | Il sito si apre qui: una sala giochi 3D con un cabinato 8 bit. Inserisci la moneta, premi PLAY, scegli un lavoro o un giochino musicale (Beat Tap, Note Catch, Echo). I video si aprono a tutto schermo. Comandi: clic sui tasti, frecce, Invio, Esc, C |
+| `portfolio.html` | Versione classica: presentazione, lavori in griglia con filtri e player, chi sono e contatti |
+| `mostra.html` | Vecchio indirizzo dell'arcade: rimanda a `index.html` |
+
+L'icona in alto a destra passa da una versione all'altra. Compaiono solo i lavori con un media vero.
+La versione precedente, con home, dado e hi-fi, è nel tag git `sito-completo-2026-12-17`.
 
 Tutto è in italiano e inglese (pulsante IT / EN in alto; si ricorda la scelta).
 

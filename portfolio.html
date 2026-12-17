@@ -11,25 +11,46 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/classic.css">
   <link rel="stylesheet" href="assets/css/portfolio.css">
 </head>
 <body>
   <header class="site-header"></header>
 
   <main class="pf">
-    <section class="pf-head">
-      <h1 class="display pf-title" data-i18n="nav.portfolio">Portfolio</h1>
-      <div class="pf-tools">
-        <p class="mono pf-count" id="count"></p>
-        <div class="filters" id="filters"></div>
+    <section class="hero">
+      <p class="mono hero-kicker" data-i18n="home.kicker">Sound designer & fonico</p>
+      <h1 class="display hero-name"><span>Emanuele</span><span>Moscatelli</span></h1>
+      <div class="hero-foot">
+        <p class="hero-lede" data-i18n="home.lede"></p>
+        <div class="hero-wave" aria-hidden="true"></div>
       </div>
     </section>
-    <ul class="pf-grid" id="grid"></ul>
+
+    <section class="works" id="lavori">
+      <div class="pf-head">
+        <h2 class="display pf-title" data-i18n="nav.works">Lavori</h2>
+        <div class="pf-tools">
+          <p class="mono pf-count" id="count"></p>
+          <div class="filters" id="filters"></div>
+        </div>
+      </div>
+      <ul class="pf-grid" id="grid"></ul>
+    </section>
+
+    <section class="about" id="chi-sono">
+      <h2 class="display about-h" data-i18n="home.about"></h2>
+      <p class="about-bio" data-i18n="home.bio"></p>
+      <div class="about-contact" id="contatti">
+        <h3 class="mono" data-i18n="home.contact"></h3>
+        <ul id="contacts"></ul>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer mono">
-    <span>© Emanuele Moscatelli</span>
-    <a href="mailto:emanuele.moscatelli8@gmail.com">emanuele.moscatelli8@gmail.com</a>
+    <span>© <span id="year"></span> Emanuele Moscatelli</span>
+    <span class="swatches" aria-hidden="true"><i style="background:var(--paper)"></i><i style="background:var(--ink)"></i><i style="background:var(--signal)"></i><i style="background:var(--ochre)"></i><i style="background:var(--cobalt)"></i><i style="background:var(--sky)"></i></span>
   </footer>
 
   <script type="module" src="assets/js/portfolio.js"></script>

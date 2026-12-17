@@ -94,6 +94,15 @@ img, svg { display: block; }
 .site-nav a span { opacity: .45; margin-right: 6px; }
 .site-nav a:hover { background: var(--line); }
 .site-nav a[aria-current="page"] { background: var(--fg); color: var(--bg); }
+.header-tools { display: flex; align-items: center; gap: 16px; }
+.brand + .header-tools { margin-left: auto; }
+/* icona per passare dall'arcade al portfolio classico e viceversa */
+.switch {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px;
+  border: 1px solid currentColor; border-radius: 999px; text-decoration: none; white-space: nowrap;
+  font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+}
+.switch:hover { background: var(--fg); color: var(--bg); }
 .lang { display: flex; align-items: center; gap: 2px; font-family: var(--mono); font-size: 12px; }
 .lang button { background: none; border: 0; padding: 8px 4px; cursor: pointer; opacity: .45; }
 .lang button[aria-pressed="true"] { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
@@ -102,7 +111,9 @@ img, svg { display: block; }
   .site-header { flex-wrap: wrap; gap: 4px 12px; padding-bottom: 8px; }
   .site-nav { order: 3; width: calc(100% + 20px); margin: 0 -10px; }
   .site-nav a { padding: 8px 9px; }
-  .lang { margin-left: auto; }
+  .header-tools { margin-left: auto; gap: 12px; }
+  .switch { width: 40px; padding: 0; justify-content: center; }
+  .switch span { display: none; }
 }
 
 /* ── Bottoni ─────────────────────────────────────────────── */

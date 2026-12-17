@@ -1,5 +1,5 @@
 .pf-head { padding: clamp(28px, 5vw, 64px) var(--gutter) 24px; display: grid; gap: 20px; }
-.pf-title { font-size: clamp(64px, 17vw, 300px); }
+.pf-title { font-size: clamp(56px, 10vw, 160px); }
 .pf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .pf-count { margin: 0; }
 
