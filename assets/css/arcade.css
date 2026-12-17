@@ -1,8 +1,8 @@
 /* Arcade: sala giochi 3D a tutto schermo + barra comandi in stile pixel. */
 .page-arcade { --bg: #0B0B1E; overflow: hidden; height: 100vh; height: 100dvh; }
-.page-arcade .site-header { position: fixed; left: 0; right: 0; z-index: 50; background: rgba(24, 20, 30, .78); backdrop-filter: blur(8px); border-bottom-color: rgba(169, 184, 255, .18); }
+.page-arcade .site-header { position: fixed; left: 0; right: 0; z-index: 50; background: rgba(11, 11, 30, .72); backdrop-filter: blur(8px); border-bottom-color: rgba(169, 184, 255, .18); }
 
-#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; cursor: grab; background: #5a4a40; }
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; cursor: grab; background: #05050f; }
 
 /* senza WebGL: lo schermo del cabinato in pagina */
 .screen-fallback { display: none; }
@@ -12,7 +12,7 @@
 .screen-fallback canvas { display: block; }
 
 .started .hint { opacity: 0; }
-.hint { transition: opacity .6s; position: fixed; left: var(--gutter); bottom: 78px; z-index: 20; margin: 0; max-width: 46ch; color: var(--paper); line-height: 1.5; pointer-events: none; padding: 10px 14px; border-radius: 14px; background: rgba(24, 20, 30, .5); font-size: 11px; }
+.hint { transition: opacity .6s; position: fixed; left: var(--gutter); bottom: 78px; z-index: 20; margin: 0; max-width: 46ch; color: rgba(238, 233, 223, .6); line-height: 1.5; pointer-events: none; text-shadow: 0 1px 6px #000; }
 
 .hud {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 30; width: fit-content; margin: 0 auto;
