@@ -1,4 +1,4 @@
-// Il cabinato in 3D, dentro una sala giochi anni '80: moquette a forme, neon, altri cabinati, le copertine dei trailer ai muri.
+// Il cabinato in 3D, dentro una sala giochi dalle forme morbide: luce calda, materiali opachi, ombre vere, il nome in lettere 3D.
 // Lo schermo del cabinato è il canvas di arcade.js usato come texture; tutto il gioco vive là.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -6,7 +6,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { LETTERS, CAP } from './letters.js';
 import { screenCanvas, controls, events, getState, getEnergy, TRACKS } from './arcade.js';
 import { drawCover } from './player.js';
 import { rng } from './audio.js';
@@ -14,7 +16,8 @@ import { rng } from './audio.js';
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const COL = { signal: '#FF4D1F', ochre: '#F0A41C', cobalt: '#2C46E8', sky: '#A9B8FF', ink: '#151412', paper: '#EEE9DF', night: '#0B0B1E', violet: '#7A3CFF' };
+const COL = { signal: '#FF4D1F', ochre: '#F0A41C', cobalt: '#2C46E8', sky: '#A9B8FF', ink: '#151412', paper: '#EEE9DF', night: '#0B0B1E', violet: '#7A3CFF',
+  wall: '#c8ad8c', rib: '#2b3a86', floor: '#8d7562', ceil: '#b39c84', navy: '#1c2250' };
 
 const canvas = $('scene');
 let renderer = null;
@@ -29,16 +32,16 @@ async function main() {
   const aniso = renderer.capabilities.getMaxAnisotropy();
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#05050f');
-  scene.fog = new THREE.Fog('#07071a', 7, 20);
+  scene.background = new THREE.Color('#5a4a40');
+  scene.fog = new THREE.Fog('#5a4a40', 10, 30);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 60);
 
-  // Bagliore (bloom): i neon e lo schermo sono più luminosi del bianco, e solo loro "sbordano".
+  // Un filo di bagliore solo su schermo e lampade: la luce della sala viene dalle lampade vere, non dai neon.
   // Con il post-processing l'anti-aliasing del canvas non basta: si usa un buffer multicampione (MSAA).
   const target = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.6, 0.85));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.14, 0.7, 1.0));
   // tocco "cinema": angoli leggermente scuri e una grana appena percettibile
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
@@ -46,16 +49,19 @@ async function main() {
     fragmentShader: 'uniform sampler2D tDiffuse; uniform float time; varying vec2 vUv;' +
       'float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }' +
       'void main(){ vec2 c = vUv - 0.5; float v = smoothstep(0.9, 0.25, length(c) * 1.25); vec4 col = texture2D(tDiffuse, vUv);' +
-      'col.rgb *= mix(0.78, 1.0, v); col.rgb += (h(vUv * 900.0 + time) - 0.5) * 0.01; gl_FragColor = col; }',
+      'col.rgb *= mix(0.72, 1.0, v); col.rgb += (h(vUv * 900.0 + time) - 0.5) * 0.004;' +
+      'vec3 k = max(col.rgb - 0.75, 0.0); col.rgb = min(col.rgb, 0.75) + 0.25 * (1.0 - exp(-k / 0.25)); gl_FragColor = col; }',
   });
   composer.addPass(grade);
   composer.addPass(new OutputPass());
 
-  const std = (color, rough = 0.8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
+  const std = (color, rough = 0.8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.4, ...extra });
   const basic = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
   const hdr = (m, k) => { m.color.multiplyScalar(k); return m; }; // colore più chiaro del bianco: attiva il bagliore
   const mk = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const rbox = (w, h, d, rad = 0.012, seg = 4) => new RoundedBoxGeometry(w, h, d, seg, Math.min(rad, w / 2.01, h / 2.01, d / 2.01)); // spigoli smussati
+  const cast = o => { o.traverse(m => { if (m.isMesh && !m.material.transparent && !m.material.isMeshBasicMaterial) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
   function tex(cv, { srgb = true, repeat = null, pixel = false } = {}) {
     const tx = new THREE.CanvasTexture(cv);
     if (srgb) tx.colorSpace = THREE.SRGBColorSpace;
@@ -67,153 +73,158 @@ async function main() {
   const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 
   // ── Luci ───────────────────────────────────────────────────
-  scene.add(new THREE.HemisphereLight(0x8a8aff, 0x1a0a30, 0.9));
+  // Ombre morbide: la sala è ferma, quindi si calcolano una volta sola (vedi resize).
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  { // luce d'ambiente diffusa, come in uno studio fotografico: dà volume ai materiali opachi
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.05).texture;
+    pm.dispose();
+  }
+  scene.add(new THREE.HemisphereLight(0xffe9d0, 0x5a4034, 0.75));
   const pl = (c, i, x, y, z, d = 14) => { const l = new THREE.PointLight(c, i, d, 2); l.position.set(x, y, z); scene.add(l); return l; };
-  pl(0x2c46e8, 30, -4.5, 2.8, -1.5);
-  pl(0xff4d1f, 26, 4.5, 2.8, -1.5);
-  pl(0xffd9a8, 14, 0, 3.2, 1.5);
+  const key = new THREE.DirectionalLight(0xfff0dc, 1.7);
+  key.position.set(-4.5, 8, 6.5); key.target.position.set(0, 0.6, -3.2);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 22 });
+  key.shadow.radius = 7; key.shadow.blurSamples = 16; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.02;
+  scene.add(key, key.target);
   const screenLight = pl(0x9bb0ff, 5, 0, 1.4, -1.6, 5);
 
-  // ── Pavimento: grandi piastrelle lucide a scacchi, con le fughe scure ──
-  const tiles = (() => {
-    const S = 512, [c, x] = cvs(S, S), r = rng(9), T = S / 2;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      x.fillStyle = (i + j) % 2 ? '#17174f' : '#0b0b26'; x.fillRect(i * T, j * T, T, T);
-      for (let k = 0; k < 900; k++) { x.fillStyle = `rgba(255,255,255,${r() * 0.035})`; x.fillRect(i * T + r() * T, j * T + r() * T, 1 + r() * 2, 1 + r() * 2); } // venature
-      const g = x.createLinearGradient(i * T, j * T, i * T + T, j * T + T); g.addColorStop(0, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(0,0,0,.12)');
-      x.fillStyle = g; x.fillRect(i * T, j * T, T, T);
-    }
-    x.strokeStyle = '#04040d'; x.lineWidth = 5;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.strokeRect(i * T + 2, j * T + 2, T - 4, T - 4);
-    return tex(c, { repeat: [14.6, 18.75] });
-  })();
-  const floor = mk(new THREE.PlaneGeometry(17.5, 22.5), std('#ffffff', 0.3, { map: tiles, metalness: 0.2 }), 0, 0, 1.5);
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
-  // Riflesso vero sulle piastrelle lucide (non su telefoni e schermi piccoli, dove costa troppo).
-  if (!matchMedia('(pointer: coarse)').matches && innerWidth > 720) {
-    const mirror = new Reflector(new THREE.PlaneGeometry(17.5, 22.5), { color: 0x9a9ab8, textureWidth: Math.round(innerWidth * 0.5), textureHeight: Math.round(innerHeight * 0.5), clipBias: 0.003 });
-    mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, -0.003, 1.5);
-    scene.add(mirror);
-    floor.material.transparent = true; floor.material.opacity = 0.82;
-  }
-
-  // ── Pareti, soffitto, neon ──────────────────────────────────
+  // ── Pavimento: graniglia satinata color terra ───────────────
   const RX = 6.5, ZB = -6, ZF = 9, RH = 3.6;
-  const wallMat = std('#14143f', 0.95);
-  const back = mk(new THREE.PlaneGeometry(2 * RX, RH), wallMat, 0, RH / 2, ZB); scene.add(back);
-  for (const s of [-1, 1]) { const w = mk(new THREE.PlaneGeometry(ZF - ZB, RH), wallMat, s * RX, RH / 2, (ZB + ZF) / 2); w.rotation.y = -s * Math.PI / 2; scene.add(w); }
-  const front = mk(new THREE.PlaneGeometry(2 * RX, RH), wallMat, 0, RH / 2, ZF); front.rotation.y = Math.PI; scene.add(front);
-  const ceil = mk(new THREE.PlaneGeometry(2 * RX, ZF - ZB), std('#07071a', 1), 0, RH, (ZB + ZF) / 2); ceil.rotation.x = Math.PI / 2; scene.add(ceil);
-  // zoccolo scuro
-  for (const s of [-1, 1]) { const z = mk(box(0.04, 0.9, ZF - ZB), std('#0a0a26', 0.9), s * (RX - 0.02), 0.45, (ZB + ZF) / 2); scene.add(z); }
-  scene.add(mk(box(2 * RX, 0.9, 0.04), std('#0a0a26', 0.9), 0, 0.45, ZB + 0.02));
-
-  const glowTex = (() => { const [c, x] = cvs(8, 64); const gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 8, 64); return tex(c); })();
-  function neon(x1, y1, z1, x2, y2, z2, color, glow = 0.75) {
-    const len = Math.hypot(x2 - x1, y2 - y1, z2 - z1);
-    const g = new THREE.Group();
-    g.add(mk(box(len, 0.035, 0.035), hdr(basic(color), 3.5)));
-    const gl = mk(new THREE.PlaneGeometry(len, glow), basic(color, { map: glowTex, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, 0.03);
-    g.add(gl);
-    g.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-    scene.add(g);
-    return g;
-  }
-  // linee orizzontali sulle tre pareti (le laterali sono ruotate)
-  neon(-RX + 0.1, 2.35, ZB + 0.05, RX - 0.1, 2.35, ZB + 0.05, COL.signal);
-  neon(-RX + 0.1, 0.92, ZB + 0.05, RX - 0.1, 0.92, ZB + 0.05, COL.cobalt);
-  for (const s of [-1, 1]) {
-    const lines = [[2.35, COL.ochre], [0.92, COL.sky]];
-    for (const [y, c] of lines) {
-      const g = new THREE.Group();
-      g.add(mk(box(0.035, 0.035, ZF - ZB - 0.2), hdr(basic(c), 3.5)));
-      const gl = mk(new THREE.PlaneGeometry(ZF - ZB - 0.2, 0.75), basic(c, { map: glowTex, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0, 0);
-      gl.rotation.y = -s * Math.PI / 2; gl.position.x = -s * 0.03;
-      g.add(gl); g.position.set(s * (RX - 0.05), y, (ZB + ZF) / 2); scene.add(g);
+  const floorTex = (() => {
+    const S = 1024, [c, x] = cvs(S, S), rr = rng(9);
+    x.fillStyle = COL.floor; x.fillRect(0, 0, S, S);
+    const chips = ['#b79c82', '#6f5a4b', '#c7b294', '#a0694e', '#59618f'];
+    for (let i = 0; i < 1500; i++) {
+      const px = rr() * S, py = rr() * S, a = 2 + rr() * 6, b = a * (0.5 + rr() * 0.5), rot = rr() * 3;
+      x.fillStyle = chips[Math.floor(rr() * chips.length)]; x.globalAlpha = 0.28;
+      for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { if (px + ox < -9 || px + ox > S + 9 || py + oy < -9 || py + oy > S + 9) continue; x.beginPath(); x.ellipse(px + ox, py + oy, a, b, rot, 0, 7); x.fill(); }
     }
+    return tex(c, { repeat: [6.5, 7.5] });
+  })();
+  const floor = mk(new THREE.PlaneGeometry(2 * RX, ZF - ZB), std('#ffffff', 0.55, { map: floorTex }), 0, 0, (ZB + ZF) / 2);
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
+  scene.add(floor);
+  // tappeto rotondo: il posto d'onore del cabinato
+  for (const [rad, col, y] of [[1.75, COL.signal, 0.012], [1.62, COL.ochre, 0.016], [1.5, COL.navy, 0.02]]) {
+    const m = mk(new THREE.CylinderGeometry(rad, rad + 0.012, y, 96), std(col, 1, { envMapIntensity: 0.15 }), 0, y / 2, -2.5); m.receiveShadow = true; scene.add(m);
   }
-  // luci a soffitto
-  const ceilLightMat = hdr(basic('#cfd6ff'), 2.5);
-  for (let ix = -1; ix <= 1; ix++) for (let iz = 0; iz < 4; iz++) scene.add(mk(box(0.5, 0.02, 0.5), ceilLightMat, ix * 3.6, RH - 0.01, ZB + 2 + iz * 3.4));
 
-  // insegna al neon con il nome: su una riga in orizzontale, su due in verticale, sempre sopra il cabinato
+  // ── Pareti: intonaco caldo, boiserie a canne, fasce in rilievo ──
+  const wallMat = std(COL.wall, 0.95);
+  const wall = (w, x, z, ry) => { const m = mk(new THREE.PlaneGeometry(w, RH), wallMat, x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); };
+  wall(2 * RX, 0, ZB, 0); wall(2 * RX, 0, ZF, Math.PI);
+  for (const sd of [-1, 1]) wall(ZF - ZB, sd * RX, (ZB + ZF) / 2, -sd * Math.PI / 2);
+  const ceil = mk(new THREE.PlaneGeometry(2 * RX, ZF - ZB), std(COL.ceil, 1), 0, RH, (ZB + ZF) / 2); ceil.rotation.x = Math.PI / 2; scene.add(ceil);
+  { // canne verticali arrotondate (un solo oggetto ripetuto)
+    const step = 0.13, spots = [];
+    for (let x = -RX + step / 2; x < RX; x += step) spots.push([x, ZB]);
+    for (let z = ZB + step / 2; z < 3; z += step) spots.push([-RX, z], [RX, z]);
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.06, 1.02, 14), std(COL.rib, 0.75), spots.length), m4 = new THREE.Matrix4();
+    spots.forEach(([x, z], i) => inst.setMatrixAt(i, m4.makeTranslation(x, 0.51, z)));
+    inst.receiveShadow = true; scene.add(inst);
+  }
+  const band = (y, h, depth, col) => {
+    const m = std(col, 0.7);
+    const parts = [mk(rbox(2 * RX, h, depth * 2, 0.035), m, 0, y, ZB)];
+    for (const sd of [-1, 1]) parts.push(mk(rbox(depth * 2, h, ZF - ZB, 0.035), m, sd * RX, y, (ZB + ZF) / 2));
+    parts.forEach(q => { q.castShadow = q.receiveShadow = true; scene.add(q); });
+  };
+  band(1.06, 0.08, 0.1, COL.ochre);
+  band(2.04, 0.1, 0.05, COL.signal); band(1.92, 0.1, 0.05, COL.ochre); band(1.8, 0.1, 0.05, COL.rib);
+
+  // lampade a globo appese al soffitto
+  const globeMat = hdr(basic('#ffe2b8'), 1.15);
+  for (const [x, z] of [[-3.6, -3.4], [3.6, -3.4], [-3.6, 0.6], [3.6, 0.6]]) {
+    scene.add(mk(new THREE.SphereGeometry(0.17, 32, 24), globeMat, x, 2.95, z));
+    scene.add(mk(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8), std(COL.ink, 0.6), x, 3.36, z));
+    scene.add(mk(new THREE.CylinderGeometry(0.05, 0.06, 0.05, 24), std(COL.ochre, 0.5), x, 3.125, z));
+    pl(0xffc98c, 5, x, 2.85, z, 7);
+  }
+
+  // Il nome in lettere 3D: su una riga in orizzontale, su due in verticale, sempre sopra il cabinato
   const sign = (() => {
-    const [c, x] = cvs(2048, 512);
-    const map = tex(c);
-    const m = mk(new THREE.PlaneGeometry(1, 1), hdr(basic('#ffffff', { map, transparent: true, depthWrite: false }), 1.8), 0, 0, ZB + 0.02);
-    const draw = (txt, px, y, size, col, align = 'center') => {
-      x.font = `${size}px "Press Start 2P", monospace`; x.textAlign = align; x.textBaseline = 'middle';
-      x.shadowColor = col; x.shadowBlur = 28; x.fillStyle = col; x.fillText(txt, px, y);
-      x.shadowBlur = 8; x.fillText(txt, px, y);
-      x.shadowBlur = 0; x.fillStyle = '#fff6ee'; x.globalAlpha = 0.85; x.fillText(txt, px, y); x.globalAlpha = 1;
+    const root = new THREE.Group();
+    const geos = {};
+    const letter = ch => geos[ch] ??= (() => {
+      const path = new THREE.ShapePath();
+      for (const [, op, args] of LETTERS[ch][1].matchAll(/([MLQZ])([^MLQZ]*)/g)) {
+        const n = args.trim().split(/\s+/).map(Number);
+        if (op === 'M') path.moveTo(n[0], n[1]); else if (op === 'L') path.lineTo(n[0], n[1]); else if (op === 'Q') path.quadraticCurveTo(n[0], n[1], n[2], n[3]);
+      }
+      return new THREE.ExtrudeGeometry(path.toShapes(false), { depth: 130, bevelEnabled: true, bevelThickness: 22, bevelSize: 14, bevelOffset: -8, bevelSegments: 5, curveSegments: 10 });
+    })();
+    const line = (txt, cap, mats, y) => {
+      const g = new THREE.Group(), k = cap / CAP; let x = 0, word = 0;
+      for (const ch of txt) {
+        if (ch === ' ') { x += 330; word++; continue; }
+        const m = new THREE.Mesh(letter(ch), mats[word % mats.length]); m.position.x = x; g.add(m); x += LETTERS[ch][0] + 22;
+      }
+      g.scale.setScalar(k); g.position.set((-x * k) / 2, y - cap / 2, ZB + 0.035);
+      root.add(cast(g));
     };
+    const red = std(COL.signal, 0.55), blue = std(COL.cobalt, 0.55), cream = std(COL.paper, 0.6);
     let layout = '';
-    m.userData.layout = tall => {
+    root.userData.layout = tall => {
       const l = tall ? 'tall' : 'wide';
       if (l === layout) return;
-      layout = l;
-      x.clearRect(0, 0, 2048, 512);
-      if (tall) {
-        draw('EMANUELE', 1024, 110, 104, COL.signal);
-        draw('MOSCATELLI', 1024, 260, 104, COL.ochre);
-        draw('SOUND DESIGN', 1024, 410, 48, COL.sky);
-        m.scale.set(5.1, 1.275, 1); m.position.y = 2.85;
-      } else {
-        draw('EMANUELE', 96, 150, 96, COL.signal, 'left');
-        draw('MOSCATELLI', 1952, 150, 96, COL.ochre, 'right');
-        draw('SOUND DESIGN', 1024, 340, 48, COL.sky);
-        m.scale.set(5.8, 1.45, 1); m.position.y = 2.46;
-      }
-      map.needsUpdate = true;
+      layout = l; root.clear();
+      if (tall) { line('EMANUELE', 0.31, [red], 3.2); line('MOSCATELLI', 0.31, [blue], 2.82); }
+      else line('EMANUELE MOSCATELLI', 0.3, [red, blue], 2.79);
+      line('SOUND DESIGN', 0.14, [cream], tall ? 2.42 : 2.4);
+      renderer.shadowMap.needsUpdate = true;
     };
-    return m;
+    return root;
   })();
   scene.add(sign);
 
   // ── Cabinato ───────────────────────────────────────────────
   const W = 0.78, T = 0.05;
-  const sideTex = (() => {
-    const [c, x] = cvs(256, 256);
-    x.fillStyle = COL.cobalt; x.fillRect(0, 0, 256, 256);
-    x.fillStyle = COL.signal; x.fillRect(0, 0, 256, 54);
-    x.fillStyle = COL.ochre; x.fillRect(0, 54, 256, 22);
-    x.fillStyle = COL.sky; x.fillRect(0, 76, 256, 9);
-    x.fillStyle = '#ffffff'; for (let i = 0; i < 7; i++) x.fillRect(20 + i * 34, 140 + ((i * 53) % 90), 4, 4);
-    return tex(c, { repeat: [1, 1] });
-  })();
-  sideTex.wrapS = sideTex.wrapT = THREE.RepeatWrapping;
+  // fianchi: colore pieno con onde morbide, bordo arrotondato in tinta
+  const SCHEMES = [[COL.cobalt, COL.signal, COL.ochre, COL.sky], ['#a8452b', COL.ochre, COL.paper, '#2b3a86'], ['#c98a2c', '#a8452b', COL.paper, '#2b3a86'], ['#5a68a8', COL.paper, COL.signal, COL.ochre]];
+  const sideMats = SCHEMES.map(([base, a, b, d]) => {
+    const [c, x] = cvs(512, 1024);
+    x.fillStyle = base; x.fillRect(0, 0, 512, 1024);
+    [[a, 0], [b, 74], [d, 120]].forEach(([col, o], i) => {
+      x.strokeStyle = col; x.lineWidth = [84, 40, 24][i]; x.beginPath(); x.moveTo(-60, 330 + o); x.bezierCurveTo(200, 330 + o, 250, 620 + o, 600, 600 + o); x.stroke();
+    });
+    const tx = tex(c); tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; tx.repeat.set(1 / 1.06, 1 / 2);
+    return [std('#ffffff', 0.72, { map: tx }), std(a, 0.6)];
+  });
 
+  // sagoma del fianco con gli angoli raccordati
+  const pts = [[0, 0], [0.9, 0], [0.9, 0.84], [1.04, 0.97], [1.04, 1.03], [0.64, 1.07], [0.5, 1.64], [0.56, 1.66], [0.56, 1.99], [0.06, 1.99], [0, 1.92]].map(([a, b]) => new THREE.Vector2(a, b));
+  const radii = [0.02, 0.03, 0.08, 0.05, 0.03, 0.06, 0.03, 0.03, 0.06, 0.06, 0.06];
   const profile = new THREE.Shape();
-  [[0, 0], [0.9, 0], [0.9, 0.84], [1.04, 0.97], [1.04, 1.03], [0.64, 1.07], [0.5, 1.64], [0.56, 1.64], [0.56, 1.98], [0.06, 1.98], [0, 1.9]].forEach(([a, b], i) => (i ? profile.lineTo(a, b) : profile.moveTo(a, b)));
+  pts.forEach((q, i) => {
+    const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length];
+    const cutTo = o => q.clone().add(o.clone().sub(q).setLength(Math.min(radii[i], q.distanceTo(o) * 0.48)));
+    const p1 = cutTo(a), p2 = cutTo(b);
+    if (i) profile.lineTo(p1.x, p1.y); else profile.moveTo(p1.x, p1.y);
+    profile.quadraticCurveTo(q.x, q.y, p2.x, p2.y);
+  });
   profile.closePath();
-  const sideGeo = new THREE.ExtrudeGeometry(profile, { depth: T, bevelEnabled: false });
+  const BV = 0.014;
+  const sideGeo = new THREE.ExtrudeGeometry(profile, { depth: T - 2 * BV, bevelEnabled: true, bevelThickness: BV, bevelSize: BV, bevelOffset: -BV * 0.4, bevelSegments: 5, curveSegments: 10 });
+  sideGeo.translate(0, 0, BV);
 
-  const darkMat = std('#0c0c26', 0.7);
+  const darkMat = std(COL.navy, 0.75);
   const shared = {};
-  shared.coinPlate = (() => {
-    const [c, x] = cvs(256, 540);
-    x.fillStyle = '#0a0a1c'; x.fillRect(0, 0, 256, 540);
-    x.fillStyle = '#17173f'; x.fillRect(14, 14, 228, 512);
-    x.fillStyle = '#05050f'; x.fillRect(70, 150, 116, 190);
-    x.strokeStyle = COL.ochre; x.lineWidth = 6; x.strokeRect(70, 150, 116, 190);
-    x.fillStyle = COL.ochre; x.font = '16px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText('INSERT', 128, 196); x.fillText('COIN', 128, 224);
-    x.fillStyle = '#000'; x.fillRect(110, 250, 36, 10);
-    x.fillStyle = COL.sky; x.font = '11px "Press Start 2P", monospace'; x.fillText('1 PLAY', 128, 300);
-    x.fillStyle = COL.signal; x.fillRect(40, 60, 176, 14); x.fillStyle = COL.ochre; x.fillRect(40, 80, 176, 6);
+  shared.coinPlate = (() => { // targhetta della gettoniera
+    const [c, x] = cvs(440, 560);
+    x.fillStyle = '#12152f'; x.fillRect(0, 0, 440, 560);
+    x.strokeStyle = COL.ochre; x.lineWidth = 8; x.beginPath(); x.roundRect(26, 26, 388, 508, 40); x.stroke();
+    x.fillStyle = COL.ochre; x.font = '40px "Press Start 2P", monospace'; x.textAlign = 'center'; x.fillText('INSERT', 220, 150); x.fillText('COIN', 220, 210);
+    x.fillStyle = COL.sky; x.font = '26px "Press Start 2P", monospace'; x.fillText('1 PLAY', 220, 450);
     return tex(c);
   })();
-  // Grana per far sembrare laminato e vernice, non plastica liscia
-  const noiseTex = (() => {
-    const [c, x] = cvs(256, 256), r = rng(21);
-    for (let i = 0; i < 256 * 256 / 3; i++) { const v = 90 + r() * 110; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(r() * 256, r() * 256, 1 + (r() < 0.2), 1); }
-    return tex(c, { srgb: false, repeat: [3, 3] });
-  })();
   const panelTex = (() => {
-    const [c, x] = cvs(512, 256), r = rng(5);
-    x.fillStyle = '#191926'; x.fillRect(0, 0, 512, 256);
-    for (let i = 0; i < 6000; i++) { x.fillStyle = `rgba(255,255,255,${r() * 0.05})`; x.fillRect(r() * 512, r() * 256, 1 + r() * 2, 1); }
-    for (let i = 0; i < 60; i++) { x.strokeStyle = `rgba(255,255,255,${0.03 + r() * 0.05})`; const sx = r() * 512, sy = r() * 256; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + (r() - 0.5) * 70, sy + (r() - 0.5) * 18); x.stroke(); } // graffi
+    const [c, x] = cvs(1024, 512); x.scale(2, 2);
+    x.fillStyle = '#20243f'; x.fillRect(0, 0, 512, 256);
     x.fillStyle = COL.cobalt; x.fillRect(0, 0, 512, 8); x.fillStyle = COL.signal; x.fillRect(0, 8, 512, 4);
     const P = (lx, lz) => [(lx / W + 0.5) * 512, ((lz + 0.2) / 0.4) * 256];
     x.strokeStyle = 'rgba(238,233,223,.5)'; x.lineWidth = 2; x.fillStyle = 'rgba(238,233,223,.75)'; x.font = '10px "Press Start 2P", monospace'; x.textAlign = 'center';
@@ -222,14 +233,13 @@ async function main() {
     for (const [sx, sy] of [[16, 30], [496, 30], [16, 242], [496, 242]]) { x.fillStyle = '#8d8f99'; x.beginPath(); x.arc(sx, sy, 5, 0, 7); x.fill(); x.strokeStyle = '#2a2a33'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(sx - 3, sy - 3); x.lineTo(sx + 3, sy + 3); x.stroke(); }
     return { tex: tex(c) };
   })();
-  const marqueeTex = (() => {
-    const [c, x] = cvs(1024, 280);
-    x.fillStyle = '#07071a'; x.fillRect(0, 0, 1024, 280);
-    x.fillStyle = COL.ochre; for (let i = 0; i < 32; i++) { x.fillRect(12 + i * 32, 10, 12, 12); x.fillRect(12 + i * 32, 258, 12, 12); }
-    const cols = [COL.cobalt, COL.sky];
-    for (let i = 0; i < 22; i++) { const h = 50 + ((i * 41) % 110); for (let b = 0; b < h; b += 16) { x.fillStyle = b > 100 ? COL.signal : cols[i % 2]; x.fillRect(122 + i * 36, 236 - b - 12, 28, 12); } }
-    const note = (nx, ny, s, col) => { x.fillStyle = col; x.fillRect(nx + s * 4, ny, s * 1.2, s * 7); x.fillRect(nx, ny + s * 6, s * 4, s * 2.5); x.fillRect(nx + s * 5, ny, s * 3, s * 1.4); };
-    note(36, 50, 12, COL.signal); note(886, 50, 12, COL.ochre);
+  const marqueeTex = (() => { // frontalino: equalizzatore a barre arrotondate
+    const [c, x] = cvs(1024, 420);
+    x.fillStyle = COL.paper; x.fillRect(0, 0, 1024, 420);
+    const bar = (bx, by, w, h, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(bx, by, w, h, w / 2); x.fill(); };
+    for (let i = 0; i < 17; i++) { const h = 80 + ((i * 97) % 190); bar(222 + i * 35, 210 - h / 2, 21, h, [COL.cobalt, COL.signal, COL.cobalt, COL.ochre][i % 4]); }
+    const note = (nx, ny, col) => { x.fillStyle = col; x.strokeStyle = col; x.lineCap = 'round'; x.lineWidth = 16; x.beginPath(); x.ellipse(nx, ny + 130, 34, 26, -0.35, 0, 7); x.fill(); x.beginPath(); x.moveTo(nx + 26, ny + 122); x.lineTo(nx + 26, ny); x.quadraticCurveTo(nx + 36, ny + 34, nx + 64, ny + 44); x.stroke(); };
+    note(100, 130, COL.signal); note(880, 130, COL.cobalt);
     return tex(c);
   })();
   const scanTex = (() => {
@@ -248,9 +258,9 @@ async function main() {
   const pickables = [];
   const refs = {};
 
-  function cabinet({ tint = '#ffffff', screenTex, hero = false }) {
+  function cabinet({ scheme = 0, screenTex, hero = false }) {
     const cab = new THREE.Group();
-    const sideMat = std(tint, 0.78, { map: sideTex, bumpMap: noiseTex, bumpScale: 0.9 });
+    const sideMat = sideMats[scheme], edgeMat = sideMat[1];
     for (const s of [-1, 1]) {
       const m = mk(sideGeo, sideMat);
       m.rotation.y = -Math.PI / 2;
@@ -258,20 +268,25 @@ async function main() {
       cab.add(m);
     }
     cab.add(mk(box(W, 1.9, 0.04), darkMat, 0, 0.95, 0.02));                           // dietro
-    const door = mk(box(W, 0.84, 0.04), std('#ffffff', 0.8, { map: shared.coinPlate, bumpMap: noiseTex, bumpScale: 0.5 }), 0, 0.42, 0.88); cab.add(door);
-    cab.add(mk(box(W, 0.02, 0.52), darkMat, 0, 1.99, 0.31));                          // tetto
-    const mq = mk(box(W, 0.34, 0.05), [darkMat, darkMat, darkMat, darkMat, hdr(basic('#ffffff', { map: marqueeTex }), 1.8), darkMat], 0, 1.81, 0.535); cab.add(mq);
+    cab.add(mk(rbox(W, 0.84, 0.06, 0.012), darkMat, 0, 0.43, 0.865));
+    for (const y of [0.74, 0.7]) cab.add(mk(rbox(0.56, y > 0.72 ? 0.026 : 0.014, 0.02, 0.007), y > 0.72 ? edgeMat : std(COL.ochre, 0.6), 0, y, 0.897));
+    const door = mk(rbox(0.25, 0.31, 0.03, 0.014), std('#2c3157', 0.45, { metalness: 0.35 }), 0, 0.445, 0.9); cab.add(door);
+    cab.add(mk(new THREE.PlaneGeometry(0.21, 0.267), std('#ffffff', 0.6, { map: shared.coinPlate }), 0, 0.445, 0.9156));
+    cab.add(mk(rbox(W, 0.04, 0.5, 0.015), darkMat, 0, 1.965, 0.31));                  // tetto
+    cab.add(mk(rbox(W, 0.36, 0.07, 0.02), darkMat, 0, 1.815, 0.52));
+    const mq = mk(new THREE.PlaneGeometry(W - 0.05, 0.3), basic('#ffffff', { map: marqueeTex }), 0, 1.815, 0.5565); cab.add(mq); // frontalino retroilluminato
     // pannello comandi
     const pg = new THREE.Group(); pg.position.set(0, 1.035, 0.84); pg.rotation.x = 0.17; cab.add(pg);
-    pg.add(mk(box(W, 0.035, 0.4), std('#15152a', 0.8)));
-    const top = mk(new THREE.PlaneGeometry(W, 0.4), std('#ffffff', 0.7, { map: hero ? panelTex.tex : sideTex, bumpMap: noiseTex, bumpScale: 0.7 }), 0, 0.0185, 0); top.rotation.x = -Math.PI / 2; pg.add(top);
+    pg.add(mk(rbox(W, 0.035, 0.4, 0.008), darkMat));
+    const top = mk(new THREE.PlaneGeometry(W - 0.006, 0.392), std('#ffffff', 0.7, { map: panelTex.tex }), 0, 0.0185, 0); top.rotation.x = -Math.PI / 2; pg.add(top);
     // schermo
     const sg = new THREE.Group(); sg.position.set(0, 1.355, 0.57); sg.rotation.x = -0.2415; cab.add(sg);
-    sg.add(mk(box(W - 0.02, 0.59, 0.03), std('#030308', 0.4), 0, 0, -0.015));
+    sg.add(mk(box(W - 0.02, 0.59, 0.03), std('#0b0d1c', 0.6), 0, 0, -0.015));
+    for (const [w, h, x, y] of [[0.72, 0.035, 0, 0.262], [0.72, 0.035, 0, -0.262], [0.035, 0.49, -0.342, 0], [0.035, 0.49, 0.342, 0]]) sg.add(mk(rbox(w, h, 0.03, 0.014), std('#181b36', 0.6), x, y, 0.008)); // cornice smussata
     const scr = mk(new THREE.PlaneGeometry(0.64, 0.48), hdr(basic('#ffffff', { map: screenTex, toneMapped: false }), 1.5), 0, 0, 0.002); sg.add(scr);
     const glass = mk(new THREE.PlaneGeometry(0.64, 0.48), basic('#ffffff', { map: scanTex, transparent: true, depthWrite: false }), 0, 0, 0.004); sg.add(glass);
     sg.add(mk(new THREE.PlaneGeometry(0.64, 0.48), basic('#ffffff', { map: sheenTex, transparent: true, depthWrite: false }), 0, 0, 0.0055));
-    const shadow = mk(new THREE.PlaneGeometry(1.7, 1.9), basic('#ffffff', { map: blobTex, transparent: true, depthWrite: false }), 0, 0.01, 0.55);
+    const shadow = mk(new THREE.PlaneGeometry(1.7, 1.9), basic('#ffffff', { map: blobTex, transparent: true, opacity: 0.75, depthWrite: false }), 0, hero ? 0.026 : 0.006, 0.5);
     shadow.rotation.x = -Math.PI / 2; cab.add(shadow);
     if (hero) {
       refs.door = door; refs.mq = mq; refs.scr = scr;
@@ -297,13 +312,13 @@ async function main() {
       refs.btnPlay = bt(0.0, 0.08, 0.03, '#c98a14', 'play');
       // gettoniera
       // la fessura è sottile e sta sopra quella disegnata; il clic vale su tutta la finestrella (area trasparente)
-      const slot = mk(box(0.07, 0.014, 0.012), std('#06060f', 0.6, { emissive: COL.ochre, emissiveIntensity: 0.15 }), 0, 0.445, 0.912);
+      const slot = mk(rbox(0.07, 0.014, 0.012, 0.005), std('#06060f', 0.6, { emissive: COL.ochre, emissiveIntensity: 0.15 }), 0, 0.43, 0.917);
       cab.add(slot); refs.slot = slot;
-      const hit = mk(box(0.2, 0.26, 0.03), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0, 0.46, 0.915);
+      const hit = mk(box(0.2, 0.26, 0.03), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), 0, 0.445, 0.925);
       hit.userData.action = 'coin'; pickables.push(hit); cab.add(hit);
       scr.userData.action = 'screen'; pickables.push(scr);
     }
-    return cab;
+    return cast(cab);
   }
 
   // schermi animati per gli altri cabinati (due texture condivise, bassa risoluzione)
@@ -329,22 +344,14 @@ async function main() {
   // alone di luce sul pavimento sotto il cabinato
   const underglow = (() => {
     const [c, x] = cvs(128, 128), gr = x.createRadialGradient(64, 64, 2, 64, 64, 62);
-    gr.addColorStop(0, 'rgba(120,150,255,.9)'); gr.addColorStop(1, 'rgba(120,150,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    const m = mk(new THREE.PlaneGeometry(3.6, 3.6), basic('#ffffff', { map: tex(c), transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.015, -2.5);
+    gr.addColorStop(0, 'rgba(255,190,120,.9)'); gr.addColorStop(1, 'rgba(255,190,120,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const m = mk(new THREE.PlaneGeometry(3.6, 3.6), basic('#ffffff', { map: tex(c), transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.024, -2.5);
     m.rotation.x = -Math.PI / 2; return m;
   })();
   scene.add(underglow);
 
-  // pulviscolo luminoso che sale lento nella sala
-  const DUST = 140, dpos = new Float32Array(DUST * 3), dr = rng(17);
-  for (let i = 0; i < DUST; i++) { dpos[i * 3] = (dr() - 0.5) * 11; dpos[i * 3 + 1] = 0.2 + dr() * 3.2; dpos[i * 3 + 2] = -5 + dr() * 9; }
-  const dustGeo = new THREE.BufferGeometry();
-  dustGeo.setAttribute('position', new THREE.BufferAttribute(dpos, 3));
-  scene.add(new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: new THREE.Color('#9bb0ff').multiplyScalar(2.2), size: 0.045, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false })));
-
-  const TINTS = ['#ff9a7a', '#a9b8ff', '#ffd27a', '#c9a6ff'];
   function bgCab(x, z, rot, i) {
-    const c = cabinet({ tint: TINTS[i % TINTS.length], screenTex: bgScreens[i % 2].tex });
+    const c = cabinet({ scheme: 1 + (i % 3), screenTex: bgScreens[i % 2].tex });
     c.position.set(x, 0, z); c.rotation.y = rot; scene.add(c);
   }
   [[-4.4, -5.3], [-2.9, -5.3], [2.9, -5.3], [4.4, -5.3]].forEach(([x, z], i) => bgCab(x, z, 0, i));
@@ -352,22 +359,26 @@ async function main() {
   [[RX - 1.05, -2.2], [RX - 1.05, 0.2]].forEach(([x, z], i) => bgCab(x, z, -Math.PI / 2, i + 2));
 
   // sgabello di fronte al cabinato
-  const stool = new THREE.Group();
-  stool.add(mk(new THREE.CylinderGeometry(0.19, 0.19, 0.06, 24), std(COL.signal, 0.5), 0, 0.62, 0));
-  stool.add(mk(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), std('#1d1b2a', 0.4, { metalness: 0.6 }), 0, 0.3, 0));
-  stool.add(mk(new THREE.CylinderGeometry(0.17, 0.2, 0.02, 24), std('#1d1b2a', 0.4, { metalness: 0.6 }), 0, 0.01, 0));
-  stool.position.set(2.3, 0, -2.2); scene.add(stool);
+  const stoolAt = (x, z, col) => {
+    const st = new THREE.Group(), metal = std('#4a4652', 0.4, { metalness: 0.6 });
+    st.add(mk(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 48), std(col, 0.75), 0, 0.62, 0));
+    const rim = mk(new THREE.TorusGeometry(0.18, 0.04, 16, 48), std(col, 0.75), 0, 0.62, 0); rim.rotation.x = Math.PI / 2; st.add(rim);
+    st.add(mk(new THREE.CylinderGeometry(0.025, 0.03, 0.6, 20), metal, 0, 0.3, 0));
+    st.add(mk(new THREE.CylinderGeometry(0.17, 0.2, 0.025, 48), metal, 0, 0.0125, 0));
+    st.position.set(x, 0, z); scene.add(cast(st));
+  };
+  stoolAt(2.3, -2.2, COL.signal); stoolAt(-2.45, -2.7, COL.ochre);
 
   // ── Poster: le copertine dei brani ai muri ──────────────────
-  const slots = [[-5.6, 2.75, ZB + 0.03, 0, 0], [-4.2, 2.75, ZB + 0.03, 0, 0], [4.2, 2.75, ZB + 0.03, 0, 0], [5.6, 2.75, ZB + 0.03, 0, 0],
+  const slots = [[-5.6, 2.72, ZB + 0.03, 0, 0], [-4.2, 2.72, ZB + 0.03, 0, 0], [4.2, 2.72, ZB + 0.03, 0, 0], [5.6, 2.72, ZB + 0.03, 0, 0],
     [-RX + 0.03, 2.45, -2.2, Math.PI / 2, 0], [-RX + 0.03, 2.45, 0.2, Math.PI / 2, 0], [RX - 0.03, 2.45, -2.2, -Math.PI / 2, 0], [RX - 0.03, 2.45, 0.2, -Math.PI / 2, 0]];
   TRACKS.slice(0, slots.length).forEach((w, i) => {
     const [x, y, z, ry] = slots[i];
     const [c, cx] = cvs(256, 256); drawCover(cx, 256, 256, w);
     const g = new THREE.Group();
-    g.add(mk(box(0.98, 0.98, 0.04), std(COL.ink, 0.5), 0, 0, 0));
-    g.add(mk(new THREE.PlaneGeometry(0.88, 0.88), basic('#ffffff', { map: tex(c) }), 0, 0, 0.022));
-    g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+    g.add(mk(rbox(0.98, 0.98, 0.07, 0.025), std(COL.paper, 0.7), 0, 0, 0.01));
+    g.add(mk(new THREE.PlaneGeometry(0.88, 0.88), std('#ffffff', 0.85, { map: tex(c) }), 0, 0, 0.0465));
+    g.position.set(x, y, z); g.rotation.y = ry; scene.add(cast(g));
   });
 
   // ── Monetina ───────────────────────────────────────────────
@@ -420,7 +431,7 @@ async function main() {
   const ORDER = ['room', 'full', 'close', 'screen'];
   const FRAME = { // punto guardato e ingombro da far stare in quadro (metri)
     full: { look: [0, 1.04, -2.6], w: 1.5, h: 2.4 },
-    fullTall: { look: [0, 1.2, -2.6], w: 1.5, h: 2.75 },    // telefono in verticale: sopra ci stanno le due righe del neon
+    fullTall: { look: [0, 1.2, -2.6], w: 1.5, h: 2.75 },    // telefono in verticale: sopra ci stanno le due righe del nome
     close: { look: [0, 1.4, -2.6], w: 1.05, h: 1.3 },
     screen: { look: [0, 1.27, -2.55], w: 0.95, h: 0.95 }, // schermo + joystick e pulsanti
     zoom: { look: [0, 1.355, -2.53], w: 0.7, h: 0.54 },     // solo lo schermo: poi si apre il video
@@ -524,20 +535,11 @@ async function main() {
     screenLight.intensity = 4 + (getState().mode === 'attract' ? 0 : 2) + Math.sin(t * 7) * 0.3;
     heroTex.needsUpdate = true;
 
-    // la sala respira con la musica: alone, luce dello schermo, insegna del cabinato e neon col nome
+    // la sala respira con la musica: alone a terra, luce dello schermo e frontalino
     const e = getEnergy();
-    underglow.material.opacity = 0.3 + e * 0.9;
+    underglow.material.opacity = 0.05 + e * 0.3;
     screenLight.intensity += e * 6;
-    refs.mq.material[4].color.setScalar(1.7 + 0.25 * Math.sin(t * 3) + e * 1.5);
-    const dip = Math.sin(t * 37) > 0.97 && Math.sin(t * 1.3) > 0.6 ? 0.8 : 0; // ogni tanto il neon sfarfalla
-    sign.material.color.setScalar(1.8 + e * 0.9 - dip);
-    const dp = dustGeo.attributes.position;
-    for (let i = 0; i < DUST; i++) {
-      let y = dp.getY(i) + dt * (0.04 + (i % 5) * 0.012 + e * 0.15);
-      if (y > 3.4) y = 0.2;
-      dp.setY(i, y); dp.setX(i, dp.getX(i) + Math.sin(t * 0.4 + i) * dt * 0.05);
-    }
-    dp.needsUpdate = true;
+    refs.mq.material.color.setScalar(1.0 + e * 0.25);
 
     for (let i = coins.length - 1; i >= 0; i--) {
       const c = coins[i]; c.t += dt / 0.4;
