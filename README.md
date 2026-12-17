@@ -12,7 +12,7 @@ su Netlify non consuma crediti oltre al normale hosting statico.
 | `mostra.html` | Vecchio indirizzo dell'arcade: rimanda a `index.html` |
 
 L'icona in alto a destra passa da una versione all'altra. Compaiono solo i lavori con un media vero.
-La versione precedente, con home, dado e hi-fi, è nel tag git `sito-completo-2026-12-17`.
+La versione precedente, con home, dado e hi-fi, è nella cronologia git, commit `30e66cc`.
 
 Tutto è in italiano e inglese (pulsante IT / EN in alto; si ricorda la scelta).
 
