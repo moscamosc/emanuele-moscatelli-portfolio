@@ -1,8 +1,9 @@
 /* Arcade: sala giochi 3D a tutto schermo + barra comandi in stile pixel. */
-.page-arcade { --bg: #0B0B1E; overflow: hidden; height: 100vh; height: 100dvh; }
-.page-arcade .site-header { position: fixed; left: 0; right: 0; z-index: 50; background: rgba(11, 11, 30, .72); backdrop-filter: blur(8px); border-bottom-color: rgba(169, 184, 255, .18); }
+.page-arcade { --bg: #1d1a19; overflow: hidden; height: 100vh; height: 100dvh; }
+.page-arcade .site-header { position: fixed; left: 0; right: 0; z-index: 50; background: rgba(23, 20, 19, .62); backdrop-filter: blur(8px); border-bottom-color: rgba(169, 184, 255, .18); }
 
-#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; cursor: grab; background: #05050f; }
+#scene { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; cursor: grab; background: #1d1a19; opacity: 0; transition: opacity .7s; }
+.ready #scene { opacity: 1; }
 
 /* senza WebGL: lo schermo del cabinato in pagina */
 .screen-fallback { display: none; }
@@ -12,30 +13,30 @@
 .screen-fallback canvas { display: block; }
 
 .started .hint { opacity: 0; }
-.hint { transition: opacity .6s; position: fixed; left: var(--gutter); bottom: 78px; z-index: 20; margin: 0; max-width: 46ch; color: rgba(238, 233, 223, .6); line-height: 1.5; pointer-events: none; text-shadow: 0 1px 6px #000; }
+.hint { transition: opacity .6s; position: fixed; left: var(--gutter); bottom: 78px; z-index: 20; margin: 0; max-width: 46ch; color: rgba(238, 233, 223, .72); line-height: 1.5; pointer-events: none; }
 
 .hud {
   position: fixed; left: 0; right: 0; bottom: 14px; z-index: 30; width: fit-content; margin: 0 auto;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; padding: 8px 12px;
   max-width: calc(100vw - 16px);
-  background: rgba(11, 11, 30, .82); border: 2px solid var(--sky); border-radius: 14px; box-shadow: 4px 4px 0 #000;
+  background: rgba(23, 20, 19, .78); border: 1px solid rgba(238, 233, 223, .22); border-radius: 14px;
 }
 .hud .grp { display: flex; gap: 6px; }
 .hud button {
   min-width: 42px; height: 42px; padding: 0 10px; cursor: pointer;
   font-family: 'Press Start 2P', monospace; font-size: 11px; color: var(--paper);
-  background: #1b1b46; border: 2px solid var(--sky); border-radius: 8px; box-shadow: 0 3px 0 #000;
+  background: rgba(238, 233, 223, .08); border: 1px solid rgba(238, 233, 223, .28); border-radius: 8px;
 }
-.hud button:hover { background: var(--sky); color: var(--ink); }
+.hud button:hover { background: var(--paper); color: var(--ink); }
 .hud button:active { transform: translateY(3px); box-shadow: none; }
 .hud .coin { color: var(--ochre); border-color: var(--ochre); }
 .hud .coin.need { animation: needcoin 1s steps(1) infinite; }
-@keyframes needcoin { 50% { color: var(--signal); border-color: var(--signal); box-shadow: 0 0 14px var(--signal); } }
+@keyframes needcoin { 50% { color: var(--signal); border-color: var(--signal);  } }
 .hud .play { background: var(--ochre); color: var(--ink); border-color: var(--ochre); }
 .hud .play[aria-disabled="true"] { opacity: .45; }
 .hud .red { background: var(--signal); border-color: var(--signal); color: var(--ink); }
 .hud #bView { font-family: var(--mono); font-size: 20px; line-height: 1; }
-.hud #bView[aria-pressed="true"] { background: var(--sky); color: var(--ink); }
+.hud #bView[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
 
 @media (max-width: 720px) {
   .hint { display: none; }
