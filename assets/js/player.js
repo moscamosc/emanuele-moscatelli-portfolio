@@ -185,7 +185,9 @@ export function drawAudioViz(ctx, w, h, time, work, freq) {
 // ── Sorgente unica per ogni tipo di media ─────────────────────
 // Restituisce sempre: play, pause, stop, playing, position, duration, seek,
 // analyser (se c'è audio analizzabile), el (video/iframe da mostrare).
-export function createSource(work, { destination } = {}) {
+// webaudio: false fa suonare il video direttamente (audio e immagine restano perfettamente allineati);
+// el: un elemento <video> già precaricato da riutilizzare.
+export function createSource(work, { destination, webaudio = true, el: preEl = null, volume = 1 } = {}) {
   const ac = getCtx();
   const m = work.media || {};
   if (m.youtube || m.vimeo) return embedSource(work);
@@ -195,18 +197,17 @@ export function createSource(work, { destination } = {}) {
   analyser.connect(destination || ac.destination);
 
   if (m.audio || m.video) {
-    const el = document.createElement(m.video ? 'video' : 'audio');
-    el.crossOrigin = 'anonymous';
-    el.preload = 'auto';
-    el.playsInline = true;
-    el.src = m.video || m.audio;
-    const node = ac.createMediaElementSource(el);
-    node.connect(analyser);
+    const el = preEl || document.createElement(m.video ? 'video' : 'audio');
+    if (!preEl) { el.crossOrigin = 'anonymous'; el.preload = 'auto'; el.playsInline = true; el.src = m.video || m.audio; }
+    const direct = !webaudio && m.video;
+    let node = null;
+    if (direct) { el.volume = volume; analyser.disconnect(); }
+    else { node = ac.createMediaElementSource(el); node.connect(analyser); }
     return {
-      type: m.video ? 'video' : 'audio', el, analyser,
-      play() { getCtx(); el.play().catch(() => {}); },
+      type: m.video ? 'video' : 'audio', el, analyser: direct ? null : analyser,
+      play() { getCtx(); return el.play().catch(() => {}); },
       pause() { el.pause(); },
-      stop() { el.pause(); el.removeAttribute('src'); el.load(); node.disconnect(); analyser.disconnect(); },
+      stop() { el.pause(); el.removeAttribute('src'); el.load(); node?.disconnect(); analyser.disconnect(); },
       get playing() { return !el.paused && !el.ended; },
       get position() { return el.currentTime; },
       get duration() { return el.duration || 0; },
@@ -258,7 +259,7 @@ export class WorkPlayer {
   constructor(work, mount, { autoplay = true, bar = true, onState } = {}) {
     this.work = work;
     this.onState = onState;
-    this.src = createSource(work);
+    this.src = createSource(work, { webaudio: !work.media?.video }); // video: audio diretto, sempre allineato
     this.vt = 0;
     const isV = work.kind === 'video';
     const root = this.root = document.createElement('div');

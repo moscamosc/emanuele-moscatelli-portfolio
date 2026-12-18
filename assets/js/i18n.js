@@ -46,7 +46,7 @@ const DICT = {
     'home.contact': 'Contatti',
 
 
-    'arc.help': 'Trascina per guardarti attorno · rotella: avvicinati · clicca i tasti del cabinato o usa la tastiera: frecce, Invio = A, Esc = B, C = moneta. Nel menu ▲▼ scegli, A conferma: i giochini si giocano mentre il brano suona.',
+    'arc.help': 'Trascina per guardarti attorno · rotella: avvicinati · clicca i tasti del cabinato o usa la tastiera: frecce, Z o A (o Invio) = tasto A, X o B (o Esc) = tasto B, C = moneta. Nel menu ▲▼ scegli, A conferma: nei giochini suona un lavoro a caso.',
     'arc.view': 'Cambia inquadratura',
     'arc.coin': 'Inserisci moneta', 'arc.play': 'Play', 'arc.a': 'Tasto A', 'arc.b': 'Tasto B',
     'arc.up': 'Su', 'arc.down': 'Giù', 'arc.left': 'Sinistra', 'arc.right': 'Destra',
@@ -107,7 +107,7 @@ const DICT = {
     'home.contact': 'Contact',
 
 
-    'arc.help': 'Drag to look around · wheel to zoom · click the cabinet buttons or use the keyboard: arrows, Enter = A, Esc = B, C = coin. In the menu, ▲▼ to pick, A to confirm: play the mini-games while the track keeps playing.',
+    'arc.help': 'Drag to look around · wheel to zoom · click the cabinet buttons or use the keyboard: arrows, Z or A (or Enter) = A button, X or B (or Esc) = B button, C = coin. In the menu, ▲▼ to pick, A to confirm: a random work plays during the mini-games.',
     'arc.view': 'Change view',
     'arc.coin': 'Insert coin', 'arc.play': 'Play', 'arc.a': 'A button', 'arc.b': 'B button',
     'arc.up': 'Up', 'arc.down': 'Down', 'arc.left': 'Left', 'arc.right': 'Right',

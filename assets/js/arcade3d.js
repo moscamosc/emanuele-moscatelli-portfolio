@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -25,7 +24,9 @@ if (renderer) await main();
 async function main() {
   await Promise.all(['28px "Press Start 2P"', '500 20px "IBM Plex Mono"'].map(f => document.fonts.load(f))).catch(() => {});
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Nitidezza: fino a 2x, ma scende da sola se il computer fatica (vedi più sotto).
+  let maxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(maxDpr);
   const aniso = renderer.capabilities.getMaxAnisotropy();
 
   const scene = new THREE.Scene();
@@ -37,7 +38,6 @@ async function main() {
   const target = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.12, 0.6, 1.0));
   // tocco "cinema": angoli leggermente scuri e una grana appena percettibile
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 } },
@@ -285,8 +285,16 @@ async function main() {
   // ── Ciclo ──────────────────────────────────────────────────
   const clock = new THREE.Clock();
   const tmp = new THREE.Vector3(), eye = new THREE.Vector3();
+  const vfull = $('vfull');
+  let slow = 0, fast = 0;
   renderer.setAnimationLoop(() => {
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+    // con il video a tutto schermo la sala non si vede: niente 3D, tutta la potenza al video
+    if (vfull?.classList.contains('on') && !vfull.classList.contains('loading')) return;
+    // se i fotogrammi arrivano lenti per un paio di secondi, si abbassa la risoluzione (e si rialza se c'è margine)
+    if (dt > 0.024) { slow++; fast = 0; } else if (dt < 0.0175) { fast++; slow = 0; }
+    if (slow > 50 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(Math.max(1, renderer.getPixelRatio() - 0.5)); resize(); slow = 0; }
+    else if (fast > 600 && renderer.getPixelRatio() < maxDpr) { renderer.setPixelRatio(Math.min(maxDpr, renderer.getPixelRatio() + 0.5)); resize(); fast = 0; }
     // camera
     const target = framing(rig.level);
     const k = 1 - Math.exp(-dt * 2.6);
