@@ -59,13 +59,17 @@ const V = (n, format, role, year) => ({
 });
 
 const ALL_WORKS = [
+  // drive: id del file nella cartella Drive "CARTELLA PORTFOLIO"; serve all'aggiornamento automatico per sapere cosa è già online.
   // Podcast veri: trailer dalla cartella Drive "CARTELLA PORTFOLIO".
   // DA COMPLETARE: desc, link; anno e ruolo sono da verificare.
-  { ...T(1, 'Orso', 'orso') },
-  { ...T(2, 'A fari spenti', 'a-fari-spenti') },
-  { ...T(3, 'Lindbergh Baby', 'lindbergh-baby') },
-  { ...T(4, 'Le mani sulla città', 'le-mani-sulla-citta') },
-  { ...T(5, 'Una per tutte', 'una-per-tutte') },
+  { ...T(1, 'Orso', 'orso'), drive: '1xUx6cc34sW8mY2ULT6DolVOtOMIx-FNR' },
+  { ...T(2, 'A fari spenti', 'a-fari-spenti'), drive: '1cYM928RtUpTQENNHVd4uCB6TNT3B155Z' },
+  { ...T(3, 'Lindbergh Baby', 'lindbergh-baby'), drive: '16m4pyRprae1duuuwleEMx2fC9rzgGyE6' },
+  { ...T(4, 'Le mani sulla città', 'le-mani-sulla-citta'), drive: '1JqYaPFJX_U66Zi3bmcrt5gzEp-vXlKT8' },
+  { ...T(5, 'Una per tutte', 'una-per-tutte'), drive: '1UF1z4t9dZrTuxlEmerf3JkZjVJrXIA4_' },
+
+  // Lavori aggiunti in automatico dalla cartella Drive (tools/drive/aggiungi.py): non togliere la riga qui sotto.
+  // AUTO-DRIVE
 
   // Podcast segnaposto — i ruoli seguono l'ordine del vecchio sito Wix
   P(6, 'sound-design', 2024),
@@ -83,7 +87,7 @@ const ALL_WORKS = [
   // Video
   { ...V(2, 'showreel', 'music-sd', 2024), title: { it: 'CACTUS Showreel', en: 'CACTUS Showreel' }, client: 'CACTUS' },
   // Video vero: PALMIERO_MIDDLE EAST_B_v1 (30 s, convertito in media/video/). DA COMPLETARE: cliente, formato, ruolo, anno, descrizione.
-  { ...V(1, 'spot', 'sd-mix', 2026), title: { it: 'Palmiero Middle East', en: 'Palmiero Middle East' }, client: '', desc: '', media: { video: 'media/video/palmiero-middle-east.mp4' } },
+  { ...V(1, 'spot', 'sd-mix', 2026), title: { it: 'Palmiero Middle East', en: 'Palmiero Middle East' }, client: '', desc: '', media: { video: 'media/video/palmiero-middle-east.mp4' }, drive: '1hjhAyCNFIUJvXgEUa9DjiD6URBF_V9Ej' },
   V(3, 'short', 'sd-mix', 2024),
   V(4, 'doc', 'sd-mix', 2023),
   V(5, 'branded', 'sound-design', 2023),
